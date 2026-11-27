@@ -31,6 +31,7 @@ _BLANK_PATTERNS = [
     re.compile(r"\b(?:top|bottom|step|day|week|rank|round|#)\s?\d+\b", re.I),
     re.compile(r"\b(?:hour|hours|hr|hrs)\s+\d{1,2}(?:\s?[-–]\s?\d{1,2})?\b", re.I),  # hour 18
     re.compile(r"\b\d{1,2}\s?[-–]\s?\d{1,2}\s?(?:h|hrs|hours|IST)\b", re.I),  # 18-19h
+    re.compile(r"[×x*]\s?100\b|\b100\s?[×x*](?=\s?\d)"),  # "× 100" percent conversion in shown formulas
     re.compile(r"^\s*\d+[.)]\s", re.M),  # numbered lists
     re.compile(r"^\s*#+\s*\d+[.)]?\s", re.M),
     re.compile(r"\bhttps?://\S+"),
@@ -60,6 +61,18 @@ class Mention:
     currency: bool = False
 
 
+_NORMALIZE = {
+    "‐": "-", "‑": "-", "‒": "-", "–": "–", "−": "-",
+    " ": " ", " ": " ", " ": " ", " ": " ", "​": "", "‌": "", "‍": "", "﻿": "",
+}
+_NORM_RE = re.compile("|".join(map(re.escape, _NORMALIZE)))
+
+
+def normalize(text: str) -> str:
+    """Map typographic hyphens/minus and exotic spaces (some models emit U+2011, U+202F, U+200B) to plain ASCII."""
+    return _NORM_RE.sub(lambda m: _NORMALIZE[m.group(0)], text or "")
+
+
 def _blank(text: str) -> str:
     for pat in _BLANK_PATTERNS:
         text = pat.sub(lambda m: " " * len(m.group(0)), text)
@@ -70,7 +83,7 @@ def extract_mentions(text: str, skip_small: bool = True) -> list[Mention]:
     """Numbers stated in a piece of model text, with the tolerance implied by their display precision."""
     if not text:
         return []
-    t = _blank(text)
+    t = _blank(normalize(text))
     out: list[Mention] = []
     for m in _NUM_RE.finditer(t):
         num = m.group("num")
@@ -140,7 +153,7 @@ def extract_mentions_loose(text: str) -> list[float]:
     vals: list[float] = []
     if not text:
         return vals
-    for m in _NUM_RE.finditer(text):
+    for m in _NUM_RE.finditer(normalize(text)):
         try:
             base = float(m.group("num").replace(",", ""))
         except ValueError:
@@ -229,7 +242,7 @@ _CITE_RE = re.compile(r"\[\s*`?(?:get_)?([a-z_]+)", re.I)
 def cited_tools(answer: str) -> set[str]:
     """Tool names the answer cites in [brackets] (e.g. "[campaign_table C02.cpr_inr]" -> get_campaign_table)."""
     out = set()
-    for m in _CITE_RE.finditer(answer or ""):
+    for m in _CITE_RE.finditer(normalize(answer)):
         key = m.group(1).lower()
         if key.startswith("get_"):
             key = key[4:]

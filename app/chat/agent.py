@@ -18,7 +18,7 @@ from collections import OrderedDict
 from typing import Any
 
 from app.chat import prompts
-from app.chat.grounding import NumberPool, check_grounding, uncalled_citations
+from app.chat.grounding import NumberPool, check_grounding, normalize, uncalled_citations
 from app.chat.tools import SQL_RULES, TOOL_SPECS, ToolContext, compact_schema, run_tool
 
 log = logging.getLogger("app.chat")
@@ -136,7 +136,7 @@ def _parse_args(raw: Any) -> dict:
 
 
 def _strip_think(text: str) -> str:
-    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.S).strip()
+    return normalize(re.sub(r"<think>.*?</think>", "", text or "", flags=re.S)).strip()
 
 
 class LLMUnavailable(RuntimeError):
@@ -211,7 +211,39 @@ def _run_rounds(call: _Caller, convo: list[dict], ctx: ToolContext, max_rounds: 
     return _strip_think(msg.content or "")
 
 
-def _post_check(reply: str, ctx: ToolContext) -> tuple[dict, list[str]]:
+_ACTION_CLAIM_RE = re.compile(
+    r"\b(?:I(?:'ve| have)? propos|has been (?:proposed|created|added|paused|stopped|updated|set|scheduled)|"
+    r"(?:task|note|change|action|update) (?:is|was) (?:proposed|created|added)|click \**confirm)"
+    r"|\"type\"\s*:\s*\"(?:create_task|update_campaign|add_note)\"",
+    re.I,
+)
+_EXECUTED_CLAIM_RE = re.compile(
+    r"\b(?:has|have) been (?:created|added|paused|stopped|updated|set|scheduled|applied)\b(?![^.]*\b(?:once|after|when) you (?:click|confirm))",
+    re.I,
+)
+_REFUSAL_RE = re.compile(
+    r"cannot answer|can't answer|can not answer|not (?:available|captured|tracked|recorded) in|does(?:n't| not) (?:contain|include|have)|no data (?:on|for|about)",
+    re.I,
+)
+
+
+# the user asked for something to be done (task / pause / budget / note / "propose")
+_USER_ACTION_RE = re.compile(
+    r"\b(?:propose|create|add|make|open|log|assign|raise)\b[^.?!]{0,40}\b(?:task|action|note|ticket|to-?do)\b"
+    r"|\bpropose\b|\b(?:pause|stop|resume|reactivate)\b[^.?!]{0,40}\b(?:campaign|it|that|this|C0\d)\b"
+    r"|\bset\b[^.?!]{0,40}\bbudget\b|\b(?:go ahead|do it|yes,? (?:please|do it|create|go))\b",
+    re.I,
+)
+# the model asked for permission in text instead of emitting a proposal (the Confirm card IS the permission step)
+_ASKS_PERMISSION_RE = re.compile(
+    r"\b(?:shall I|should I|do you want me to|would you like me to|want me to|let me know if you(?:'d| would)? like me to|"
+    r"if you(?:'d| would)? like,? I can|I can)\b[^.?!]{0,60}?\b(?:proceed|create|add|propose|pause|stop|set up|"
+    r"assign|log|open|reallocate|update)\b",
+    re.I,
+)
+
+
+def _post_check(reply: str, ctx: ToolContext, last_user: str = "") -> tuple[dict, list[str]]:
     """Deterministic checks on a draft answer. Returns (grounding report, corrective instructions)."""
     g = check_grounding(reply, ctx.pool)
     called = {t["tool"] for t in ctx.trace}
@@ -219,6 +251,19 @@ def _post_check(reply: str, ctx: ToolContext) -> tuple[dict, list[str]]:
     issues = []
     if g["unverified"]:
         issues.append(prompts.GROUNDING_RETRY.format(nums=", ".join(g["unverified"])))
+    if not ctx.proposals and (
+        _ACTION_CLAIM_RE.search(reply or "")
+        or _USER_ACTION_RE.search(last_user or "")
+        or _ASKS_PERMISSION_RE.search(reply or "")
+    ):
+        issues.append(prompts.ACTION_RETRY)
+    elif ctx.proposals and _EXECUTED_CLAIM_RE.search(reply or ""):
+        issues.append(prompts.EXECUTED_CLAIM_RETRY)
+    elif ctx.proposals and "?" in (last_user or "") and len((reply or "").strip()) < 300:
+        # proposing must not replace the analysis the user asked for
+        issues.append(prompts.FULL_ANSWER_RETRY)
+    if not called and _REFUSAL_RE.search(reply or ""):
+        issues.append(prompts.REFUSAL_VERIFY)
     if g["uncalled_citations"]:
         tools = ", ".join(g["uncalled_citations"])
         issues.append(prompts.CITATION_RETRY.format(tools=tools, it="it" if len(g["uncalled_citations"]) == 1 else "them"))
@@ -239,6 +284,7 @@ def chat(messages: list[dict], as_of: str | None = None, *, conn=None, db_path: 
         ctx = ToolContext(conn=conn, db_path=db_file, as_of=live["as_of"])
         system = build_system_prompt(live)
         hist = _history(messages)
+        last_user = hist[-1]["content"] if hist else ""
         if not hist or hist[-1]["role"] != "user":
             return {"reply": "Ask me a question about the campaign data.", "tool_trace": [], "proposed_actions": [],
                     "model": None, "as_of": live["as_of"], "grounding": {"checked": 0, "verified": 0, "unverified": [], "uncalled_citations": []}}
@@ -250,17 +296,27 @@ def chat(messages: list[dict], as_of: str | None = None, *, conn=None, db_path: 
         call = _Caller(client)
         try:
             reply = _run_rounds(call, convo, ctx, max_rounds)
-            grounding, issues = _post_check(reply, ctx)
+            grounding, issues = _post_check(reply, ctx, last_user)
             retried = False
+            first_pass = {"unverified": list(grounding["unverified"]), "uncalled_citations": list(grounding["uncalled_citations"])}
             if issues:
                 retried = True
                 convo.append({"role": "assistant", "content": reply})
                 convo.append({"role": "user", "content": " ".join(issues)})
-                reply2 = _run_rounds(call, convo, ctx, 3)
-                g2, issues2 = _post_check(reply2, ctx)
-                if reply2 and len(g2["unverified"]) + len(g2["uncalled_citations"]) <= len(grounding["unverified"]) + len(grounding["uncalled_citations"]):
-                    reply, grounding = reply2, g2
+                try:
+                    reply2 = _run_rounds(call, convo, ctx, 3)
+                except LLMUnavailable:
+                    reply2 = ""
+                if reply2 and len(reply2.strip()) < 300 and len(reply) > 2 * len(reply2) and not grounding["unverified"]:
+                    # the corrective round only added the proposal: keep the analysis, drop the permission question
+                    kept = "\n".join(ln for ln in reply.splitlines() if not _ASKS_PERMISSION_RE.search(ln)).rstrip()
+                    reply2 = kept + "\n\n" + reply2.strip()
+                if reply2:
+                    g2, _ = _post_check(reply2, ctx, last_user)
+                    if len(g2["unverified"]) + len(g2["uncalled_citations"]) <= len(grounding["unverified"]) + len(grounding["uncalled_citations"]):
+                        reply, grounding = reply2, g2
             grounding["retried"] = retried
+            grounding["first_pass"] = first_pass
             if grounding["unverified"]:
                 reply += (
                     "\n\n> **Grounding check:** these figures could not be matched to a tool result and should be "

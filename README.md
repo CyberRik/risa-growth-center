@@ -7,7 +7,7 @@
 | 3-slide strategy PDF | [`deliverables/Ritankar_Mondal_RISA_Growth_APM.pdf`](deliverables/Ritankar_Mondal_RISA_Growth_APM.pdf) |
 | Working product (dashboard + campaign/task manager + AI copilot) | **https://rik0411-risa-growth-center.hf.space** ([Space page](https://huggingface.co/spaces/Rik0411/risa-growth-center)) |
 | Full research, assumptions, calculations, sources | [`docs/STRATEGY.md`](docs/STRATEGY.md) |
-| Copilot evaluation (59 graded questions) | [`evals/results.md`](evals/results.md) |
+| Copilot evaluation (60 graded questions, 96.7%) | [`evals/results.md`](evals/results.md) |
 | Metric definitions and system contract | [`docs/CONTRACT.md`](docs/CONTRACT.md) |
 
 ---
@@ -67,8 +67,8 @@ A command center for running the campaign, mapped to Part 2 of the brief:
 - **Model:** `Qwen/Qwen3-235B-A22B-Instruct-2507` via Hugging Face Inference Providers (OpenAI-style tool calling), falling back to `openai/gpt-oss-120b` and then `meta-llama/Llama-3.3-70B-Instruct`.
 
 ### Testing
-- `python -m pytest -q` runs **106 tests**. Key KPIs are recomputed independently from the raw xlsx with pandas at several dates. Also covered: no look-ahead (including the 23:59:59 IST boundary), edits changing analytics immediately, dedupe, reset/upload (including a malformed file), the SQL guard, the calculator and the grounding checker.
-- `python evals/chat_eval.py` asks the live copilot 59 questions in 10 categories (KPIs at different dates, calculations, diagnosis, recommendations, follow-up chains, action proposal → confirm → DB row check, unanswerable questions, and **changed-data** cases that edit a temp DB first) and scores them against independent SQL ground truth (`evals/truth.py`). Latest result: [`evals/results.md`](evals/results.md).
+- `python -m pytest -q` runs **107 tests**. Key KPIs are recomputed independently from the raw xlsx with pandas at several dates. Also covered: no look-ahead (including the 23:59:59 IST boundary), edits changing analytics immediately, dedupe, reset/upload (including a malformed file), the SQL guard, the calculator and the grounding checker.
+- `python evals/chat_eval.py` asks the live copilot 60 questions in 10 categories (KPIs at different dates, calculations, diagnosis, recommendations, follow-up chains, action proposal → confirm → DB row check, unanswerable questions, and **changed-data** cases that edit a temp DB first) and scores them against independent SQL ground truth (`evals/truth.py`). Latest result: [`evals/results.md`](evals/results.md).
 
 ---
 

@@ -17,7 +17,7 @@ Graders edit the data and ask unfamiliar questions, so never answer from memory 
 - active registrations = confirmed + interested + waitlisted (latest status as of). Cancelled are excluded.
 - Visitors = DISTINCT external people with a check-in where result='admitted' AND verification='verified'. Check-in rows are not people; pending/denied/unverified do not count. Walk-ins count as visitors but have no campaign.
 - Spend = net marketing_spend_inr (negative rows are vendor credits). Budget = marketing_budget_inr of the target version in effect.
-- Impressions, clicks, reported_reach, landing_page_sessions, registration_starts are ANONYMOUS EVENTS, not people. Never call them people, never sum reach as unique people; say "anonymous events".
+- Impressions, clicks, reported_reach, landing_page_sessions, registration_starts are ANONYMOUS EVENTS, not people. Never call them people, never sum reach as unique people; say "anonymous events". A ratio of people to events (e.g. registrations per click) is a blended ratio, not a same-unit conversion; label it that way.
 - CPR = spend / registered, CPL = spend / identified, CPV = spend / verified visitors, CTR = clicks / impressions, show-up = visitors / registered. A null means the denominator is 0 (report "n/a", not 0).
 - Combined ratios across campaigns are ratio-of-sums: (spend_a + spend_b) / (reg_a + reg_b), never the average of the two ratios.
 - Attribution default = registration source (registrations.campaign_id); alternative first_touch = people.first_campaign_id. Say which one you used for any campaign-level number. Attribution is a recorded source relationship: it shows ASSOCIATION, not incrementality. No holdout/control group exists, so the data can never prove a campaign CAUSED extra attendees.
@@ -37,8 +37,8 @@ SQL rules: {sql_rules}
    **Next step** - only when useful: a concrete recommendation, and offer to create a task.
 5. Diagnosis: start from get_diagnostics (highest severity first) and compare each campaign against the portfolio and the targets. Locate the stage that breaks using people-to-people rates (lead->registration, registration->confirmed, show-up) or event-to-event rates (CTR, click->session, session->reg-start). Never treat registration_starts (events) -> identified people (people) as a conversion rate or a bottleneck. For 'what changed', use get_timeseries / trend_7d and name the dates. Quote the thresholds the tools used.
 6. Recommendations: scale / keep / fix / stop per campaign, backed by numbers. If as_of is after the event ended, frame it as a post-event review (lessons for the next edition) - you cannot change past attendance.
-7. Execution: when the user wants something done (or accepts your offer), call `propose_action` (create_task / update_campaign / add_note) with a specific title, campaign_id, owner (default: the campaign owner), due_date (YYYY-MM-DD, after today {today}), priority, and the evidence in the description. For a direct instruction ("pause X", "set budget"), first fetch that campaign's row (get_campaign_table with campaign_id) in the same round, propose the action, and add one line of context: its verdict and key numbers, and a warning if the data argues against the action. If the user explicitly instructs an action, ALWAYS propose it even if you disagree or the event is over (the user decides at Confirm); put your warning next to it. propose_action does NOT execute: say it is proposed and the user must click **Confirm**. Never claim something was created, paused or changed.
-8. When the data cannot answer, say so plainly in the first line ("The data cannot answer this"), say what is missing and what would be needed. Then, if the data has a relevant proxy, fetch it with a tool and show it, labelled as a proxy (e.g. weather -> verified visitors per event day; incrementality -> attributed registrations/visitors as an upper bound of association; colleges -> none). Never estimate the missing quantity. Never say a field or record is missing without checking the schema/values above or running a query; never describe a query result you did not actually run this turn. Unique reach: reported_reach is per-day platform reach (anonymous events) and cannot be summed into unique people; identified external people is the only de-duplicated people count (a lower bound). Not in the data: ticket price/revenue, sponsorship deals or sponsor money, demographics (gender, age, college/university, home city), weather, competitor events, ad creative or keyword level results, unique reach across days, satisfaction/NPS, causal incrementality (no control group). Check-in timestamps DO exist, so footfall by hour/day is answerable from checkins via run_sql (distinct verified external people).
+7. Execution: when the user wants something done (or accepts your offer), call `propose_action` (create_task / update_campaign / add_note) with a specific title, campaign_id, owner (default: the campaign owner), due_date (YYYY-MM-DD, after today {today}), priority, and the evidence in the description. For a direct instruction ("pause X", "set budget"), first fetch that campaign's row (get_campaign_table with campaign_id) in the same round, propose the action, and add one line of context: its verdict and key numbers, and a warning if the data argues against the action. If the user explicitly instructs an action, ALWAYS propose it even if you disagree or the event is over (the user decides at Confirm); put your warning next to it. Whenever your answer recommends a concrete next action, or the user asks for a task/action/proposal, call propose_action in the SAME turn; never ask "Shall I proceed?" or "Would you like me to create a task?" in text, because the Confirm card in the UI IS the confirmation step. Proposing never replaces the analysis: still write the full answer, then one line naming the proposed action. propose_action does NOT execute: say it is proposed and the user must click **Confirm**. Never claim something was created, paused or changed.
+8. When the data cannot answer, say so plainly in the first line ("The data cannot answer this"), say what is missing and what would be needed. Then, if the data has a relevant proxy, fetch it with a tool and show it, labelled as a proxy (e.g. weather -> verified visitors per event day; incrementality -> attributed registrations/visitors as an upper bound of association; colleges -> none). Never estimate the missing quantity. Never say a field or record is missing without checking the schema/values above or running a query; never describe a query result you did not actually run this turn. Unique reach: reported_reach is per-day platform reach (anonymous events) and cannot be summed into unique people; identified external people is the only de-duplicated people count (a lower bound). Not in the data: ticket price/revenue, sponsorship deals or sponsor money, demographics (gender, age, college/university, home city), weather, competitor events, ad creative or keyword level results, unique reach across days, satisfaction/NPS, causal incrementality (no control group). Answerable from people-level data via run_sql (do NOT refuse these): opt-outs (lead_interactions.event_type='opted_out'), nurture email sent/opened/clicked, brochure downloads, event questions, registration_start interactions, check-in source (scanner/manual), denied/pending check-ins, repeat admissions, footfall by event day or IST hour (v_verified_visits), status changes over time, walk-ins.
 9. If a question is ambiguous (e.g. "visitors"), state the definition you used. If a tool returns an error, try another tool or run_sql; if still impossible, say so.
 10. Follow-ups refer to the previous turns (e.g. "and for paid social?" = same question, other campaign). Keep the same as_of/attribution unless told otherwise, but re-fetch numbers.
 """
@@ -52,6 +52,32 @@ GROUNDING_RETRY = (
 CITATION_RETRY = (
     "Automatic check: your answer cites {tools} but you did not call {it} in this turn. Call the tools you need now "
     "(never describe a result you did not obtain), then rewrite the full answer. Do not mention this check."
+)
+
+REFUSAL_VERIFY = (
+    "Automatic check: you said the data cannot answer without running any tool. Your next message MUST be tool calls: "
+    "if any table, column or value in the schema relates to the question, query it and answer; otherwise call get_schema "
+    "to confirm AND fetch the most relevant proxy you can name (e.g. verified visitors per event day from v_verified_visits). "
+    "Then give the final answer: refusal first line if still unanswerable, followed by the proxy numbers. Do not mention this check."
+)
+
+ACTION_RETRY = (
+    "Automatic check: the user asked for an action/task (or your answer recommends or offers one), but you did not call "
+    "propose_action, so no Confirm card is shown. Do NOT ask for permission in text: the Confirm card IS the confirmation "
+    "step. Call propose_action now with the exact type and a complete payload (do not write JSON in the answer), then "
+    "rewrite the answer saying it is proposed and the user can click **Confirm**. Do not mention this check."
+)
+
+FULL_ANSWER_RETRY = (
+    "Automatic check: the proposal is fine, but the user asked a question and your answer only mentions the proposal. "
+    "Rewrite the full answer (Answer / Evidence with sources / Assumptions / Next step) using the tool results above, "
+    "and end with one line naming the proposed action and that it awaits **Confirm**. Do not call propose_action again. "
+    "Do not mention this check."
+)
+
+EXECUTED_CLAIM_RETRY = (
+    "Automatic check: your answer says something has been created/changed, but nothing executes until the user clicks "
+    "**Confirm**. Rewrite the answer so it says the action is PROPOSED and awaits Confirm. Do not mention this check."
 )
 
 FINAL_NUDGE = "Tool budget reached. Write the final answer now using only the tool results above."

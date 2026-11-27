@@ -119,8 +119,23 @@ def _resolve_campaign(conn, cid) -> str | None:
 
 
 # ------------------------------------------------------------------ analytics tools
+def _fix_boundary(stages):
+    """Blank the events->people 'conversion' (people / anonymous form starts is not a conversion rate)."""
+    prev_kind = None
+    for s in stages or []:
+        if isinstance(s, dict):
+            if prev_kind == "anonymous_events" and s.get("kind") == "people":
+                s["conversion_from_prev"] = None
+                s["boundary_note"] = "not a conversion rate: previous stage counts anonymous events, this one people"
+            prev_kind = s.get("kind")
+    return stages
+
+
 def t_overview(ctx, args):
-    return _call_metric("overview", ctx.conn, as_of=_as_of(ctx, args))
+    ov = _call_metric("overview", ctx.conn, as_of=_as_of(ctx, args))
+    if isinstance(ov, dict):
+        _fix_boundary(ov.get("funnel"))
+    return ov
 
 
 def t_targets(ctx, args):
@@ -128,10 +143,13 @@ def t_targets(ctx, args):
 
 
 def t_funnel(ctx, args):
-    return _call_metric(
+    f = _call_metric(
         "funnel", ctx.conn, as_of=_as_of(ctx, args),
         campaign_id=_resolve_campaign(ctx.conn, args.get("campaign_id")), attribution=_attr(args),
     )
+    if isinstance(f, dict):
+        _fix_boundary(f.get("stages"))
+    return f
 
 
 def t_campaign_table(ctx, args):
@@ -155,23 +173,32 @@ def t_timeseries(ctx, args):
         "timeseries", ctx.conn, metric, as_of=as_of,
         campaign_id=_resolve_campaign(ctx.conn, args.get("campaign_id")), cumulative=bool(args.get("cumulative")),
     )
-    start = args.get("start")
+    start, end = args.get("start"), args.get("end")
     if start:
-        pts = [p for p in pts if str(p.get("date")) >= start]
+        pts = [p for p in pts if str(p.get("date"))[:10] >= start]
+    if end:
+        pts = [p for p in pts if str(p.get("date"))[:10] <= end]
     gran = args.get("granularity", "day")
-    if gran == "week" and not args.get("cumulative"):
-        weeks: dict[str, float] = {}
+    if gran in ("week", "month") and not args.get("cumulative"):
+        buckets: dict[str, float] = {}
         for p in pts:
             d = dt.date.fromisoformat(str(p["date"])[:10])
-            wk = (d - dt.timedelta(days=d.weekday())).isoformat()
-            weeks[wk] = weeks.get(wk, 0) + (p.get("value") or 0)
-        pts = [{"week_starting": k, "value": v} for k, v in sorted(weeks.items())]
+            key = (d - dt.timedelta(days=d.weekday())).isoformat() if gran == "week" else d.strftime("%Y-%m")
+            buckets[key] = buckets.get(key, 0) + (p.get("value") or 0)
+        label = "week_starting" if gran == "week" else "month"
+        pts = [{label: k, "value": v} for k, v in sorted(buckets.items())]
     total = None
     if not args.get("cumulative"):
         total = sum((p.get("value") or 0) for p in pts)
     out = {"metric": metric, "as_of": as_of, "campaign_id": args.get("campaign_id"), "points": pts}
     if total is not None:
         out["sum_of_points"] = total
+    if metric == "visitors":
+        out["note"] = ("value = NEW unique verified external visitors on that date (first verified admission), so points sum "
+                       "to unique visitors. People who attended ON a given day (incl. repeat visitors) = COUNT(DISTINCT person_id) "
+                       "from v_verified_visits grouped by ist_date via run_sql.")
+    if metric in ("registrations", "identified"):
+        out["note"] = "value = new distinct external people on that date (first registration / first seen)."
     if metric in ("impressions", "clicks", "reported_reach", "landing_page_sessions", "registration_starts"):
         out["kind"] = "anonymous_events (not people; never sum reach as unique people)"
     return out
@@ -457,6 +484,10 @@ def t_propose_action(ctx, args):
     rationale = str(args.get("rationale") or "").strip()
     if atype == "create_task" and rationale and not clean.get("linked_insight"):
         clean["linked_insight"] = rationale[:1000]
+    for old in ctx.proposals:  # the same action proposed twice (e.g. after a corrective round) is shown once
+        same_task = atype == old["type"] == "create_task" and old["payload"].get("title") == clean.get("title")
+        if (old["type"] == atype and old["payload"] == clean) or same_task:
+            return {"proposal_id": old["id"], "status": "ALREADY PROPOSED - NOT EXECUTED. Awaiting Confirm.", "summary": old["summary"]}
     prop = {
         "id": uuid.uuid4().hex[:12],
         "type": atype,
@@ -495,10 +526,11 @@ TOOL_SPECS = [
     _fn("get_campaign_table", "Per-campaign KPIs: spend, impressions, clicks, CTR, sessions, registration starts, identified, registered, confirmed, visitors, lead_to_reg, show_up_rate, CPL, CPR, CPV, share_of_registrations, trend_7d, verdict, status, planned_budget_inr.", {
         "as_of": AS_OF, "attribution": ATTR, "campaign_id": CAMP,
         "fields": {"type": "array", "items": {"type": "string"}, "description": "Optional subset of columns to return."}}),
-    _fn("get_timeseries", "Daily (or weekly) series of one metric, optionally for one campaign. Use for trends, pace, and 'what changed' questions.", {
+    _fn("get_timeseries", "Daily, weekly or monthly series of one metric (optionally one campaign, start/end window) plus sum_of_points. Use for trends, pace, period totals and 'what changed' questions.", {
         "metric": {"type": "string", "enum": list(TIMESERIES_METRICS)}, "as_of": AS_OF, "campaign_id": CAMP,
         "cumulative": {"type": "boolean"}, "start": {"type": "string", "description": "YYYY-MM-DD, drop earlier points."},
-        "granularity": {"type": "string", "enum": ["day", "week"]}}, ["metric"]),
+        "end": {"type": "string", "description": "YYYY-MM-DD, drop later points (still capped at as_of)."},
+        "granularity": {"type": "string", "enum": ["day", "week", "month"], "description": "week/month return bucket sums (use for period comparisons)."}}, ["metric"]),
     _fn("get_diagnostics", "Rule-based findings (bottlenecks, overspend, decay, data issues) with evidence and suggestions.", {"as_of": AS_OF}),
     _fn("get_recommendations", "Per-campaign scale/keep/fix/stop verdict with score, reasons and the thresholds used.", {"as_of": AS_OF}),
     _fn("get_budget_reallocation", "Marginal-cost based allocation of the REMAINING budget (budget minus spend to date) across campaigns, with expected extra registrations/visitors and its assumptions. total_budget_inr overrides the TOTAL approved budget (not the increment): for 'X extra', pass current budget + X (compute it with calculate first).", {"as_of": AS_OF, "total_budget_inr": {"type": "number", "description": "TOTAL budget in INR, e.g. current marketing_budget_inr + extra."}}),

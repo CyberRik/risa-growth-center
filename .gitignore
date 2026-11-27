@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+var/
+.env
+*.db
+.pytest_cache/
+docs/requests/
+docs/assignment.pdf

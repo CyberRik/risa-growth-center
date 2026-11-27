@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusFest Growth Center</title>
+<meta name="description" content="Command center for CampusFest 2025 attendee growth: funnel, campaigns, decisions, tasks and an AI growth analyst.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<script>
+  try { const t = localStorage.getItem('rgc.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="shell" id="shell">
+  <nav class="rail" aria-label="Views">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">CampusFest<br><b>Growth Center</b></span>
+    </div>
+    <ul class="nav">
+      <li><a href="#/overview" data-view="overview"><span class="k">1</span>Overview</a></li>
+      <li><a href="#/campaigns" data-view="campaigns"><span class="k">2</span>Campaigns</a></li>
+      <li><a href="#/decide" data-view="decide"><span class="k">3</span>Diagnose &amp; decide</a></li>
+      <li><a href="#/execution" data-view="execution"><span class="k">4</span>Execution</a></li>
+      <li><a href="#/data" data-view="data"><span class="k">5</span>Data</a></li>
+    </ul>
+    <div class="rail-foot">
+      <button class="btn ghost sm" id="themeBtn" type="button" aria-label="Toggle colour theme">Theme</button>
+      <span class="mode" id="modeTag"></span>
+    </div>
+  </nav>
+
+  <header class="reel" aria-label="As-of date">
+    <div class="reel-head">
+      <div class="asof">
+        <label for="asofDate" class="asof-label">Showing the campaign as of</label>
+        <div class="asof-row">
+          <button class="btn icon" id="stepBack" type="button" aria-label="Previous day">&lsaquo;</button>
+          <input type="date" id="asofDate" class="asof-input">
+          <button class="btn icon" id="stepFwd" type="button" aria-label="Next day">&rsaquo;</button>
+          <button class="btn sm" id="playBtn" type="button" aria-pressed="false">Play</button>
+          <button class="btn ghost sm" id="latestBtn" type="button">Latest</button>
+        </div>
+      </div>
+      <div class="asof-ctx" id="asofCtx" aria-live="polite"></div>
+      <div class="busy" id="busy" aria-hidden="true"></div>
+    </div>
+    <div class="reel-track" id="reelTrack">
+      <canvas id="reelCanvas" aria-hidden="true"></canvas>
+      <div class="reel-marks" id="reelMarks" aria-hidden="true"></div>
+      <input type="range" id="asofRange" class="reel-range" min="0" max="1" step="1" aria-label="As-of date slider">
+    </div>
+  </header>
+
+  <main id="main" class="main" tabindex="-1"></main>
+
+  <aside class="copilot" id="copilot" aria-label="Growth analyst copilot">
+    <div class="cp-head">
+      <div>
+        <h2 class="cp-title">Growth analyst</h2>
+        <p class="cp-sub" id="cpSub">Answers from live campaign data</p>
+      </div>
+      <div class="cp-actions">
+        <button class="btn ghost sm" id="cpClear" type="button">New chat</button>
+        <button class="btn ghost sm" id="cpHide" type="button" aria-label="Hide copilot">Hide</button>
+      </div>
+    </div>
+    <div class="cp-log" id="cpLog" aria-live="polite"></div>
+    <form class="cp-form" id="cpForm">
+      <label for="cpInput" class="sr">Ask the growth analyst</label>
+      <textarea id="cpInput" rows="2" placeholder="Ask about campaigns, targets, budget or tasks"></textarea>
+      <div class="cp-form-row">
+        <span class="cp-hint" id="cpHint"></span>
+        <button class="btn primary" type="submit" id="cpSend">Ask</button>
+      </div>
+    </form>
+  </aside>
+  <button class="cp-fab btn primary" id="cpShow" type="button">Ask the analyst</button>
+</div>
+
+<dialog id="dlg" class="dlg"></dialog>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

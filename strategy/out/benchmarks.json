@@ -1,0 +1,797 @@
+{
+  "source": "data\\raw\\attendee_dataset.xlsx",
+  "as_of": "2025-04-20",
+  "event_start": "2025-04-12 10:00:00",
+  "dedupe": {
+    "Daily Marketing": {
+      "rows_in": 483,
+      "rows_out": 481,
+      "dropped": 2
+    },
+    "People": {
+      "rows_in": 3685,
+      "rows_out": 3685,
+      "dropped": 0
+    },
+    "Interest and Engagement": {
+      "rows_in": 11650,
+      "rows_out": 11650,
+      "dropped": 0
+    },
+    "Registrations": {
+      "rows_in": 2840,
+      "rows_out": 2840,
+      "dropped": 0
+    },
+    "Registration History": {
+      "rows_in": 5911,
+      "rows_out": 5907,
+      "dropped": 4
+    },
+    "Check-ins": {
+      "rows_in": 3390,
+      "rows_out": 3370,
+      "dropped": 20
+    }
+  },
+  "targets_latest": {
+    "version": "Attendee revised plan",
+    "identified_goal": 3600,
+    "registration_goal": 3200,
+    "visitor_goal": 2200,
+    "budget_inr": 300000,
+    "visitor_attainment": 0.9318,
+    "registration_attainment": 0.875,
+    "identified_attainment": 1.0069,
+    "budget_used": 0.9133
+  },
+  "totals": {
+    "identified_external": 3625,
+    "registered_external": 2800,
+    "status_final": {
+      "confirmed": 2500,
+      "cancelled": 183,
+      "waitlisted": 88,
+      "interested": 29
+    },
+    "verified_external_visitors": 2050,
+    "registered_visitors": 1925,
+    "walk_in_visitors": 125,
+    "walk_in_sources": {
+      "walk_in": 125
+    },
+    "spend_inr": 274000,
+    "impressions": 1029015,
+    "clicks": 32070,
+    "landing_page_sessions": 24645,
+    "registration_starts": 5548,
+    "identified_to_registered": 0.7724,
+    "show_up_rate_registered": 0.6875,
+    "walk_in_share_of_visitors": 0.061,
+    "cpr_inr": 97.9,
+    "cpv_inr_all_visitors": 133.7,
+    "ctr": 0.0312,
+    "show_up_by_final_status": {
+      "cancelled": {
+        "n": 183,
+        "visited": 0,
+        "show_up": 0.0
+      },
+      "confirmed": {
+        "n": 2500,
+        "visited": 1925,
+        "show_up": 0.77
+      },
+      "interested": {
+        "n": 29,
+        "visited": 0,
+        "show_up": 0.0
+      },
+      "waitlisted": {
+        "n": 88,
+        "visited": 0,
+        "show_up": 0.0
+      }
+    },
+    "show_up_ever_confirmed": 0.7175,
+    "show_up_never_confirmed": 0.0,
+    "waitlisted_ever": 89,
+    "waitlisted_ever_show_up": 0.0112
+  },
+  "campaigns": [
+    {
+      "campaign_id": "C01",
+      "campaign_name": "Campus Ambassadors",
+      "channel": "ambassadors",
+      "spend_inr": 42000,
+      "impressions": 136929,
+      "clicks": 4862,
+      "reported_reach_events": 89152,
+      "landing_page_sessions": 3685,
+      "registration_starts": 968,
+      "identified": 600,
+      "registered": 520,
+      "status_final": {
+        "confirmed": 480,
+        "cancelled": 23,
+        "waitlisted": 13,
+        "interested": 4
+      },
+      "visitors": 390,
+      "ctr": 0.0355,
+      "click_to_session": 0.7579,
+      "session_to_start": 0.2627,
+      "session_to_identified": 0.1628,
+      "identified_to_registered": 0.8667,
+      "registered_to_confirmed_final": 0.9231,
+      "cancel_rate": 0.0442,
+      "show_up_rate": 0.75,
+      "show_up_if_confirmed": 0.8125,
+      "show_up_if_interested": 0.0,
+      "visitors_per_identified": 0.65,
+      "cpm_inr": 306.7,
+      "cpc_inr": 8.64,
+      "cpl_inr": 70.0,
+      "cpr_inr": 80.8,
+      "cpv_inr": 107.7,
+      "share_of_spend": 0.1533,
+      "share_of_visitors": 0.2026
+    },
+    {
+      "campaign_id": "C02",
+      "campaign_name": "Paid Social",
+      "channel": "paid_social",
+      "spend_inr": 93000,
+      "impressions": 325693,
+      "clicks": 6867,
+      "reported_reach_events": 200922,
+      "landing_page_sessions": 5282,
+      "registration_starts": 1145,
+      "identified": 960,
+      "registered": 680,
+      "status_final": {
+        "confirmed": 580,
+        "cancelled": 60,
+        "waitlisted": 30,
+        "interested": 10
+      },
+      "visitors": 340,
+      "ctr": 0.0211,
+      "click_to_session": 0.7692,
+      "session_to_start": 0.2168,
+      "session_to_identified": 0.1817,
+      "identified_to_registered": 0.7083,
+      "registered_to_confirmed_final": 0.8529,
+      "cancel_rate": 0.0882,
+      "show_up_rate": 0.5,
+      "show_up_if_confirmed": 0.5862,
+      "show_up_if_interested": 0.0,
+      "visitors_per_identified": 0.3542,
+      "cpm_inr": 285.5,
+      "cpc_inr": 13.54,
+      "cpl_inr": 96.9,
+      "cpr_inr": 136.8,
+      "cpv_inr": 273.5,
+      "share_of_spend": 0.3394,
+      "share_of_visitors": 0.1766
+    },
+    {
+      "campaign_id": "C03",
+      "campaign_name": "Creator Partners",
+      "channel": "creators",
+      "spend_inr": 59000,
+      "impressions": 209666,
+      "clicks": 5274,
+      "reported_reach_events": 140926,
+      "landing_page_sessions": 4066,
+      "registration_starts": 720,
+      "identified": 490,
+      "registered": 350,
+      "status_final": {
+        "confirmed": 290,
+        "cancelled": 36,
+        "waitlisted": 18,
+        "interested": 6
+      },
+      "visitors": 175,
+      "ctr": 0.0252,
+      "click_to_session": 0.771,
+      "session_to_start": 0.1771,
+      "session_to_identified": 0.1205,
+      "identified_to_registered": 0.7143,
+      "registered_to_confirmed_final": 0.8286,
+      "cancel_rate": 0.1029,
+      "show_up_rate": 0.5,
+      "show_up_if_confirmed": 0.6034,
+      "show_up_if_interested": 0.0,
+      "visitors_per_identified": 0.3571,
+      "cpm_inr": 281.4,
+      "cpc_inr": 11.19,
+      "cpl_inr": 120.4,
+      "cpr_inr": 168.6,
+      "cpv_inr": 337.1,
+      "share_of_spend": 0.2153,
+      "share_of_visitors": 0.0909
+    },
+    {
+      "campaign_id": "C04",
+      "campaign_name": "College Partnerships",
+      "channel": "college_partners",
+      "spend_inr": 31000,
+      "impressions": 150205,
+      "clicks": 6736,
+      "reported_reach_events": 98433,
+      "landing_page_sessions": 5246,
+      "registration_starts": 841,
+      "identified": 500,
+      "registered": 450,
+      "status_final": {
+        "confirmed": 420,
+        "cancelled": 18,
+        "waitlisted": 9,
+        "interested": 3
+      },
+      "visitors": 385,
+      "ctr": 0.0448,
+      "click_to_session": 0.7788,
+      "session_to_start": 0.1603,
+      "session_to_identified": 0.0953,
+      "identified_to_registered": 0.9,
+      "registered_to_confirmed_final": 0.9333,
+      "cancel_rate": 0.04,
+      "show_up_rate": 0.8556,
+      "show_up_if_confirmed": 0.9167,
+      "show_up_if_interested": 0.0,
+      "visitors_per_identified": 0.77,
+      "cpm_inr": 206.4,
+      "cpc_inr": 4.6,
+      "cpl_inr": 62.0,
+      "cpr_inr": 68.9,
+      "cpv_inr": 80.5,
+      "share_of_spend": 0.1131,
+      "share_of_visitors": 0.2
+    },
+    {
+      "campaign_id": "C05",
+      "campaign_name": "Student Referrals",
+      "channel": "referrals",
+      "spend_inr": 19000,
+      "impressions": 72438,
+      "clicks": 3453,
+      "reported_reach_events": 48915,
+      "landing_page_sessions": 2575,
+      "registration_starts": 679,
+      "identified": 410,
+      "registered": 350,
+      "status_final": {
+        "confirmed": 320,
+        "cancelled": 18,
+        "waitlisted": 9,
+        "interested": 3
+      },
+      "visitors": 275,
+      "ctr": 0.0477,
+      "click_to_session": 0.7457,
+      "session_to_start": 0.2637,
+      "session_to_identified": 0.1592,
+      "identified_to_registered": 0.8537,
+      "registered_to_confirmed_final": 0.9143,
+      "cancel_rate": 0.0514,
+      "show_up_rate": 0.7857,
+      "show_up_if_confirmed": 0.8594,
+      "show_up_if_interested": 0.0,
+      "visitors_per_identified": 0.6707,
+      "cpm_inr": 262.3,
+      "cpc_inr": 5.5,
+      "cpl_inr": 46.3,
+      "cpr_inr": 54.3,
+      "cpv_inr": 69.1,
+      "share_of_spend": 0.0693,
+      "share_of_visitors": 0.1429
+    },
+    {
+      "campaign_id": "C06",
+      "campaign_name": "Organic Search",
+      "channel": "organic",
+      "spend_inr": 14000,
+      "impressions": 68402,
+      "clicks": 2404,
+      "reported_reach_events": 45091,
+      "landing_page_sessions": 1893,
+      "registration_starts": 714,
+      "identified": 290,
+      "registered": 250,
+      "status_final": {
+        "confirmed": 225,
+        "cancelled": 17,
+        "waitlisted": 6,
+        "interested": 2
+      },
+      "visitors": 195,
+      "ctr": 0.0351,
+      "click_to_session": 0.7874,
+      "session_to_start": 0.3772,
+      "session_to_identified": 0.1532,
+      "identified_to_registered": 0.8621,
+      "registered_to_confirmed_final": 0.9,
+      "cancel_rate": 0.068,
+      "show_up_rate": 0.78,
+      "show_up_if_confirmed": 0.8667,
+      "show_up_if_interested": 0.0,
+      "visitors_per_identified": 0.6724,
+      "cpm_inr": 204.7,
+      "cpc_inr": 5.82,
+      "cpl_inr": 48.3,
+      "cpr_inr": 56.0,
+      "cpv_inr": 71.8,
+      "share_of_spend": 0.0511,
+      "share_of_visitors": 0.1013
+    },
+    {
+      "campaign_id": "C07",
+      "campaign_name": "Community Groups",
+      "channel": "community",
+      "spend_inr": 16000,
+      "impressions": 65682,
+      "clicks": 2474,
+      "reported_reach_events": 42858,
+      "landing_page_sessions": 1898,
+      "registration_starts": 481,
+      "identified": 250,
+      "registered": 200,
+      "status_final": {
+        "confirmed": 185,
+        "cancelled": 11,
+        "waitlisted": 3,
+        "interested": 1
+      },
+      "visitors": 165,
+      "ctr": 0.0377,
+      "click_to_session": 0.7672,
+      "session_to_start": 0.2534,
+      "session_to_identified": 0.1317,
+      "identified_to_registered": 0.8,
+      "registered_to_confirmed_final": 0.925,
+      "cancel_rate": 0.055,
+      "show_up_rate": 0.825,
+      "show_up_if_confirmed": 0.8919,
+      "show_up_if_interested": 0.0,
+      "visitors_per_identified": 0.66,
+      "cpm_inr": 243.6,
+      "cpc_inr": 6.47,
+      "cpl_inr": 64.0,
+      "cpr_inr": 80.0,
+      "cpv_inr": 97.0,
+      "share_of_spend": 0.0584,
+      "share_of_visitors": 0.0857
+    }
+  ],
+  "pace_curve": [
+    {
+      "weeks_before_event": 11,
+      "registrations": 27,
+      "cum_share": 0.0096,
+      "show_up_rate": 0.8148
+    },
+    {
+      "weeks_before_event": 10,
+      "registrations": 91,
+      "cum_share": 0.0421,
+      "show_up_rate": 0.7143
+    },
+    {
+      "weeks_before_event": 9,
+      "registrations": 199,
+      "cum_share": 0.1132,
+      "show_up_rate": 0.6533
+    },
+    {
+      "weeks_before_event": 8,
+      "registrations": 270,
+      "cum_share": 0.2096,
+      "show_up_rate": 0.637
+    },
+    {
+      "weeks_before_event": 7,
+      "registrations": 296,
+      "cum_share": 0.3154,
+      "show_up_rate": 0.6081
+    },
+    {
+      "weeks_before_event": 6,
+      "registrations": 261,
+      "cum_share": 0.4086,
+      "show_up_rate": 0.6437
+    },
+    {
+      "weeks_before_event": 5,
+      "registrations": 177,
+      "cum_share": 0.4718,
+      "show_up_rate": 0.6723
+    },
+    {
+      "weeks_before_event": 4,
+      "registrations": 241,
+      "cum_share": 0.5579,
+      "show_up_rate": 0.7095
+    },
+    {
+      "weeks_before_event": 3,
+      "registrations": 328,
+      "cum_share": 0.675,
+      "show_up_rate": 0.75
+    },
+    {
+      "weeks_before_event": 2,
+      "registrations": 353,
+      "cum_share": 0.8011,
+      "show_up_rate": 0.6941
+    },
+    {
+      "weeks_before_event": 1,
+      "registrations": 338,
+      "cum_share": 0.9218,
+      "show_up_rate": 0.7515
+    },
+    {
+      "weeks_before_event": 0,
+      "registrations": 219,
+      "cum_share": 1.0,
+      "show_up_rate": 0.6986
+    }
+  ],
+  "pace_summary": {
+    "share_last_7d": 0.0996,
+    "share_last_14d": 0.2179,
+    "share_last_28d": 0.4621,
+    "share_after_60d_before": 0.1346,
+    "median_days_before": 32,
+    "first_registration": "2025-01-20 10:00:00",
+    "last_registration": "2025-04-10 10:00:00",
+    "registered_on_or_after_event_start": 0
+  },
+  "show_up_by_lead_time": [
+    {
+      "lead_time": "0-7d",
+      "n": 279,
+      "show_up": 0.7168,
+      "cancel_rate": 0.0681
+    },
+    {
+      "lead_time": "8-14d",
+      "n": 331,
+      "show_up": 0.7372,
+      "cancel_rate": 0.0574
+    },
+    {
+      "lead_time": "15-28d",
+      "n": 684,
+      "show_up": 0.7281,
+      "cancel_rate": 0.057
+    },
+    {
+      "lead_time": "29-56d",
+      "n": 967,
+      "show_up": 0.6494,
+      "cancel_rate": 0.0734
+    },
+    {
+      "lead_time": "57d+",
+      "n": 539,
+      "show_up": 0.6586,
+      "cancel_rate": 0.0649
+    }
+  ],
+  "saturation_weekly_terciles": {
+    "C01": {
+      "weeks": 8,
+      "cpr_low_spend_weeks": 190.0,
+      "cpr_high_spend_weeks": 151.8,
+      "spend_elasticity_of_regs": 0.628,
+      "ctr_first_third": 0.0375,
+      "ctr_last_third": 0.0372
+    },
+    "C02": {
+      "weeks": 8,
+      "cpr_low_spend_weeks": 450.0,
+      "cpr_high_spend_weeks": 198.6,
+      "spend_elasticity_of_regs": 2.595,
+      "ctr_first_third": 0.0277,
+      "ctr_last_third": 0.013
+    },
+    "C03": {
+      "weeks": 7,
+      "cpr_low_spend_weeks": 164.9,
+      "cpr_high_spend_weeks": 316.9,
+      "spend_elasticity_of_regs": 0.033,
+      "ctr_first_third": 0.0253,
+      "ctr_last_third": 0.0256
+    },
+    "C04": {
+      "weeks": 8,
+      "cpr_low_spend_weeks": 113.7,
+      "cpr_high_spend_weeks": 93.6,
+      "spend_elasticity_of_regs": -0.648,
+      "ctr_first_third": 0.0441,
+      "ctr_last_third": 0.0474
+    },
+    "C05": {
+      "weeks": 8,
+      "cpr_low_spend_weeks": 78.0,
+      "cpr_high_spend_weeks": 114.7,
+      "spend_elasticity_of_regs": -0.907,
+      "ctr_first_third": 0.0467,
+      "ctr_last_third": 0.0476
+    },
+    "C06": {
+      "weeks": 8,
+      "cpr_low_spend_weeks": 75.7,
+      "cpr_high_spend_weeks": 100.0,
+      "spend_elasticity_of_regs": 0.246,
+      "ctr_first_third": 0.0341,
+      "ctr_last_third": 0.0346
+    },
+    "C07": {
+      "weeks": 8,
+      "cpr_low_spend_weeks": 139.1,
+      "cpr_high_spend_weeks": 102.1,
+      "spend_elasticity_of_regs": 0.355,
+      "ctr_first_third": 0.0403,
+      "ctr_last_third": 0.0418
+    }
+  },
+  "monthly_by_campaign": {
+    "C01": [
+      {
+        "month": "2025-01",
+        "spend_inr": 4300,
+        "registrations": 44,
+        "cpr_inr": 97.7,
+        "ctr": 0.0367
+      },
+      {
+        "month": "2025-02",
+        "spend_inr": 19350,
+        "registrations": 182,
+        "cpr_inr": 106.3,
+        "ctr": 0.037
+      },
+      {
+        "month": "2025-03",
+        "spend_inr": 15050,
+        "registrations": 228,
+        "cpr_inr": 66.0,
+        "ctr": 0.0341
+      },
+      {
+        "month": "2025-04",
+        "spend_inr": 3300,
+        "registrations": 66,
+        "cpr_inr": 50.0,
+        "ctr": 0.035
+      }
+    ],
+    "C02": [
+      {
+        "month": "2025-02",
+        "spend_inr": 52800,
+        "registrations": 467,
+        "cpr_inr": 113.1,
+        "ctr": 0.0272
+      },
+      {
+        "month": "2025-03",
+        "spend_inr": 33600,
+        "registrations": 169,
+        "cpr_inr": 198.8,
+        "ctr": 0.0167
+      },
+      {
+        "month": "2025-04",
+        "spend_inr": 6600,
+        "registrations": 44,
+        "cpr_inr": 150.0,
+        "ctr": 0.0133
+      }
+    ],
+    "C03": [
+      {
+        "month": "2025-02",
+        "spend_inr": 24400,
+        "registrations": 107,
+        "cpr_inr": 228.0,
+        "ctr": 0.0259
+      },
+      {
+        "month": "2025-03",
+        "spend_inr": 30500,
+        "registrations": 175,
+        "cpr_inr": 174.3,
+        "ctr": 0.0245
+      },
+      {
+        "month": "2025-04",
+        "spend_inr": 4100,
+        "registrations": 68,
+        "cpr_inr": 60.3,
+        "ctr": 0.0258
+      }
+    ],
+    "C04": [
+      {
+        "month": "2025-01",
+        "spend_inr": 3150,
+        "registrations": 9,
+        "cpr_inr": 350.0,
+        "ctr": 0.0405
+      },
+      {
+        "month": "2025-02",
+        "spend_inr": 9450,
+        "registrations": 83,
+        "cpr_inr": 113.9,
+        "ctr": 0.0456
+      },
+      {
+        "month": "2025-03",
+        "spend_inr": 12600,
+        "registrations": 237,
+        "cpr_inr": 53.2,
+        "ctr": 0.0441
+      },
+      {
+        "month": "2025-04",
+        "spend_inr": 5800,
+        "registrations": 121,
+        "cpr_inr": 47.9,
+        "ctr": 0.0467
+      }
+    ],
+    "C05": [
+      {
+        "month": "2025-02",
+        "spend_inr": 7800,
+        "registrations": 44,
+        "cpr_inr": 177.3,
+        "ctr": 0.0478
+      },
+      {
+        "month": "2025-03",
+        "spend_inr": 9750,
+        "registrations": 212,
+        "cpr_inr": 46.0,
+        "ctr": 0.0468
+      },
+      {
+        "month": "2025-04",
+        "spend_inr": 1450,
+        "registrations": 94,
+        "cpr_inr": 15.4,
+        "ctr": 0.0497
+      }
+    ],
+    "C06": [
+      {
+        "month": "2025-01",
+        "spend_inr": 3500,
+        "registrations": 43,
+        "cpr_inr": 81.4,
+        "ctr": 0.0338
+      },
+      {
+        "month": "2025-02",
+        "spend_inr": 4200,
+        "registrations": 88,
+        "cpr_inr": 47.7,
+        "ctr": 0.0334
+      },
+      {
+        "month": "2025-03",
+        "spend_inr": 4900,
+        "registrations": 86,
+        "cpr_inr": 57.0,
+        "ctr": 0.0371
+      },
+      {
+        "month": "2025-04",
+        "spend_inr": 1400,
+        "registrations": 33,
+        "cpr_inr": 42.4,
+        "ctr": 0.0355
+      }
+    ],
+    "C07": [
+      {
+        "month": "2025-02",
+        "spend_inr": 6400,
+        "registrations": 47,
+        "cpr_inr": 136.2,
+        "ctr": 0.0372
+      },
+      {
+        "month": "2025-03",
+        "spend_inr": 6400,
+        "registrations": 116,
+        "cpr_inr": 55.2,
+        "ctr": 0.0366
+      },
+      {
+        "month": "2025-04",
+        "spend_inr": 3200,
+        "registrations": 37,
+        "cpr_inr": 86.5,
+        "ctr": 0.0413
+      }
+    ]
+  },
+  "cancellation": {
+    "cancel_events": 219,
+    "registrations_cancelled_final": 183,
+    "final_cancel_rate": 0.0654,
+    "cancel_events_last_14d_share": 0.2192,
+    "median_days_before_event": 33,
+    "cancelled_then_reconfirmed": 36,
+    "cancelled_final_but_attended": 0
+  },
+  "nurture": {
+    "C01": {
+      "sent": 210,
+      "open_rate": 0.6952,
+      "opt_out_per_identified": 0.03
+    },
+    "C02": {
+      "sent": 450,
+      "open_rate": 0.72,
+      "opt_out_per_identified": 0.1219
+    },
+    "C03": {
+      "sent": 228,
+      "open_rate": 0.7149,
+      "opt_out_per_identified": 0.0878
+    },
+    "C04": {
+      "sent": 162,
+      "open_rate": 0.6975,
+      "opt_out_per_identified": 0.032
+    },
+    "C05": {
+      "sent": 148,
+      "open_rate": 0.7027,
+      "opt_out_per_identified": 0.0341
+    },
+    "C06": {
+      "sent": 102,
+      "open_rate": 0.6961,
+      "opt_out_per_identified": 0.0379
+    },
+    "C07": {
+      "sent": 100,
+      "open_rate": 0.71,
+      "opt_out_per_identified": 0.04
+    }
+  },
+  "nurture_effect": {
+    "registrants_sent_nurture": 700,
+    "show_up_opened": 0.6888,
+    "show_up_not_opened": 0.6923
+  },
+  "question_effect": {
+    "show_up_asked_question": 0.7937,
+    "show_up_no_question": 0.6798,
+    "n_asked": 189
+  },
+  "checkin_ops": {
+    "admission_records_verified": 3290,
+    "peak_admissions_per_hour": 400,
+    "peak_hour": "2025-04-12 18:00:00",
+    "unique_visitors_by_day": {
+      "2025-04-12": 1470,
+      "2025-04-13": 1345
+    },
+    "visitors_with_multiple_admissions": 725,
+    "denied": 50,
+    "pending_unverified": 30,
+    "manual_only_visitors": 165,
+    "non_external_admitted": 40
+  }
+}

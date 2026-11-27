@@ -1,0 +1,660 @@
+{
+  "envelope": {
+    "event": "CampusFest Bengaluru 2027, Sat 20 - Sun 21 Feb 2027, host campus + partner venues",
+    "campaign_window": "12 weeks: Mon 30 Nov 2026 - Thu 18 Feb 2027 (registration closes T-2 days, as in 2025)",
+    "budget_inr": 600000,
+    "budget_rationale": "2x the 2025 revised budget (Rs 3.0L). 2025 delivered 2,050 verified visitors on Rs 2.74L (Rs 134/visitor). Bengaluru's addressable base is far larger, and the efficient channels (partners, referrals, organic) were the least funded, so the marginal rupee still buys visitors below Rs 200. Each Rs 1L tranche is released only if its gate (slide 3) is met.",
+    "team": "6 core (growth lead, 2 campus leads, performance marketer, community lead, ops) + ambassadors",
+    "team_hours_available": 1800
+  },
+  "assumptions": {
+    "city_cost_index": 1.15,
+    "knee_mult": 1.5,
+    "marginal_cost_mult": 1.8,
+    "walkin_per_registered_visitor": 0.0649,
+    "impression_frequency": 3.0,
+    "day_visits_per_unique": 1.3732
+  },
+  "capacity": {
+    "licensed_concurrent": 4000,
+    "turnover_per_day": 1.3,
+    "days": 2,
+    "scanner_lane_per_hour": 300,
+    "peak_hour_share_of_day_admissions": 0.2328,
+    "day_footfall_cap": 5200,
+    "unique_visitor_cap": 7573
+  },
+  "audiences": [
+    {
+      "id": "A1",
+      "name": "Partner-college students (60 colleges <=45 min by metro/bus)",
+      "size": 60000,
+      "size_basis": "ASSUMED 60 partner colleges x 1,000 students (Bengaluru colleges larger than the 433 state avg)",
+      "channels": [
+        "C04",
+        "C01"
+      ],
+      "priority": 1,
+      "why": "Highest show-up in data (college partners 85.6%, CPV Rs 81); group decision = group attendance"
+    },
+    {
+      "id": "A2",
+      "name": "Friends of registrants (referral graph)",
+      "size": null,
+      "size_basis": "Grows with registrations: k referred registrations per registrant",
+      "channels": [
+        "C05"
+      ],
+      "priority": 1,
+      "why": "Cheapest CPR in data (Rs 54) and 78.6% show-up; cost only on verified attendance"
+    },
+    {
+      "id": "A3",
+      "name": "Other Bengaluru college students 18-24",
+      "size": 418898,
+      "size_basis": "SOURCED 1,106 colleges x 433 avg enrolment = 4.79 lakh, minus A1",
+      "channels": [
+        "C01",
+        "C02",
+        "C03",
+        "C06"
+      ],
+      "priority": 2,
+      "why": "Large but cold; paid/creator show-up only 50% in data, so reach them via ambassadors first"
+    },
+    {
+      "id": "A4",
+      "name": "Young tech professionals <=26 (tech parks, startup communities)",
+      "size": 200000,
+      "size_basis": "SOURCED 10 lakh tech workforce (CBRE) x ASSUMED 20% aged <=26",
+      "channels": [
+        "C07"
+      ],
+      "priority": 3,
+      "why": "Bengaluru-specific pool; community channel showed 82.5% show-up; test cell, Saturday-evening slot"
+    },
+    {
+      "id": "A5",
+      "name": "On-day walk-ins near venue",
+      "size": null,
+      "size_basis": "DATA walk-ins = 6.5% of registered visitors",
+      "channels": [
+        "walk_in"
+      ],
+      "priority": 4,
+      "why": "Capture with QR at gate and metro signage; do not buy"
+    }
+  ],
+  "sources": {
+    "aishe_blr_colleges": {
+      "fact": "Bengaluru Urban has 1,106 colleges, most of any district (AISHE 2021-22)",
+      "url": "https://www.deccanherald.com/india/karnataka/state-s-gross-enrolment-ratio-up-by-0-2-in-2021-22-2867728"
+    },
+    "aishe_ka_avg_enrol": {
+      "fact": "Karnataka colleges average 433 students per college; ~23.2 lakh enrolled (AISHE 2023-24)",
+      "url": "https://www.deccanherald.com/education/karnataka-continues-to-record-highest-college-density-in-india-past-5-years-aishe-report-4067791"
+    },
+    "cbre_tech": {
+      "fact": "Bengaluru tech workforce crossed 1 million (CBRE, May 2025)",
+      "url": "https://www.cbre.co.in/press-releases/bengaluru-joins-top-12-global-tech-hubs-as"
+    },
+    "metro": {
+      "fact": "Namma Metro averaged 7.58 lakh riders/day in FY2024-25; >10 lakh after Yellow Line (Aug 2025)",
+      "url": "https://www.deccanherald.com/india/karnataka/bengaluru/months-after-fare-hike-bengalurus-namma-metro-records-second-highest-daily-ridership-of-908-lakh-3500794"
+    },
+    "saarang": {
+      "fact": "Saarang 2025 (IIT Madras) expected footfall 80,000 over 5 days",
+      "url": "https://www.iitm.ac.in/happenings/press-releases-and-coverages/iit-madras-saarang-2025-cultural-fest-be-held-9th-13th-jan"
+    },
+    "blr_fests": {
+      "fact": "Mount Carmel Esplendida ~15,000 from colleges across Bangalore; ABBS Regalia 2026 2,000+ students from 80+ institutions",
+      "url": "https://citizenmatters.in/3208-money-and-technology-jazz-up-college-fests-3208"
+    },
+    "abbs": {
+      "fact": "ABBS Regalia 2026: 2,000+ students, 80+ institutions",
+      "url": "https://education21.in/abbs-bengalurus-regalia-2026-sees-an-impressive-footfall-attracts-2000-students/"
+    },
+    "moodi_crowd": {
+      "fact": "Mood Indigo 2025 cancelled pre-registrations after crowd chaos at the gate",
+      "url": "https://news.careers360.com/iit-bombay-cancels-mood-indigo-pre-registrations-stops-entry-outsiders-crowd-chaos-seedhe-maut-concert-sonu-nigam-vicky-kaushal"
+    },
+    "pheedloop": {
+      "fact": "Median no-show ~28% for free events vs ~17% for paid (1,070+ events)",
+      "url": "https://pheedloop.com/blog/event-data-lab-report-5"
+    },
+    "meta_india_cpm": {
+      "fact": "India Instagram CPM roughly Rs 45-350, CPC Rs 6-55 (agency benchmark, 2026)",
+      "url": "https://upgrowth.in/instagram-ads-pricing-india-2026/"
+    },
+    "palace_grounds": {
+      "fact": "Bengaluru open-air venue constraints (Palace Grounds concert restrictions, crowd management)",
+      "url": "https://www.deccanherald.com/india/karnataka/bengaluru/no-room-to-rock-bengaluru-s-venue-crisis-muffles-the-music-3279756"
+    }
+  },
+  "scenarios": {
+    "low": {
+      "params": {
+        "city_cost_index": 1.3,
+        "marginal_cost_mult": 2.2,
+        "referral_k": 0.14,
+        "show_uplift": 0.0,
+        "crew_show": 0.856,
+        "amb_show": 0.75,
+        "pro_id_to_reg": 0.65,
+        "pro_show": 0.7,
+        "walkin_mult": 1.0,
+        "knee_mult": 1.25
+      },
+      "channels": {
+        "C01": {
+          "spend_inr": 135000,
+          "identified": 989,
+          "registered": 857,
+          "show_up": 0.75,
+          "visitors": 643,
+          "impressions": 225707,
+          "clicks": 8014,
+          "sessions": 6074
+        },
+        "C02": {
+          "spend_inr": 55000,
+          "identified": 437,
+          "registered": 309,
+          "show_up": 0.5,
+          "visitors": 155,
+          "impressions": 148126,
+          "clicks": 3123,
+          "sessions": 2402
+        },
+        "C03": {
+          "spend_inr": 20000,
+          "identified": 128,
+          "registered": 91,
+          "show_up": 0.5,
+          "visitors": 46,
+          "impressions": 54675,
+          "clicks": 1375,
+          "sessions": 1060
+        },
+        "C04": {
+          "spend_inr": 175000,
+          "identified": 1249,
+          "registered": 1124,
+          "show_up": 0.856,
+          "visitors": 962,
+          "impressions": 375258,
+          "clicks": 16829,
+          "sessions": 13106
+        },
+        "C06": {
+          "spend_inr": 25000,
+          "identified": 333,
+          "registered": 287,
+          "show_up": 0.78,
+          "visitors": 224,
+          "impressions": 78544,
+          "clicks": 2760,
+          "sessions": 2174
+        },
+        "C07": {
+          "spend_inr": 70000,
+          "identified": 514,
+          "registered": 334,
+          "show_up": 0.7,
+          "visitors": 234,
+          "impressions": 134924,
+          "clicks": 5082,
+          "sessions": 3899
+        },
+        "C05": {
+          "spend_inr": 44773,
+          "identified": 492,
+          "registered": 420,
+          "show_up": 0.7857,
+          "visitors": 330,
+          "impressions": 87003,
+          "clicks": 4147,
+          "sessions": 3093
+        }
+      },
+      "totals": {
+        "spend_inr": 554773,
+        "identified": 4142,
+        "registered": 3422,
+        "impressions": 1104237,
+        "clicks": 41330,
+        "sessions": 31808,
+        "walk_ins": 168,
+        "verified_visitors_uncapped": 2762,
+        "verified_visitors": 2762,
+        "capacity_bound": false,
+        "registered_visitors": 2594,
+        "capacity_utilisation": 0.3647,
+        "est_unique_reach": 368079,
+        "show_up_registered": 0.758,
+        "cpr_inr": 162.1,
+        "cpv_inr": 200.9,
+        "reserve_inr": 45227,
+        "day_visits": 3793,
+        "peak_day_footfall": 1981,
+        "peak_hour_admissions": 461,
+        "scanner_lanes_needed": 2
+      }
+    },
+    "base": {
+      "params": {
+        "city_cost_index": 1.15,
+        "marginal_cost_mult": 1.8,
+        "referral_k": 0.25,
+        "show_uplift": 0.06,
+        "crew_show": 0.86,
+        "amb_show": 0.78,
+        "pro_id_to_reg": 0.72,
+        "pro_show": 0.75,
+        "walkin_mult": 1.5,
+        "knee_mult": 1.5
+      },
+      "channels": {
+        "C01": {
+          "spend_inr": 135000,
+          "identified": 1280,
+          "registered": 1109,
+          "show_up": 0.8268,
+          "visitors": 917,
+          "impressions": 292002,
+          "clicks": 10368,
+          "sessions": 7858
+        },
+        "C02": {
+          "spend_inr": 55000,
+          "identified": 494,
+          "registered": 350,
+          "show_up": 0.53,
+          "visitors": 185,
+          "impressions": 167447,
+          "clicks": 3531,
+          "sessions": 2716
+        },
+        "C03": {
+          "spend_inr": 20000,
+          "identified": 144,
+          "registered": 103,
+          "show_up": 0.53,
+          "visitors": 55,
+          "impressions": 61807,
+          "clicks": 1555,
+          "sessions": 1199
+        },
+        "C04": {
+          "spend_inr": 175000,
+          "identified": 1653,
+          "registered": 1488,
+          "show_up": 0.9,
+          "visitors": 1339,
+          "impressions": 496704,
+          "clicks": 22275,
+          "sessions": 17348
+        },
+        "C06": {
+          "spend_inr": 25000,
+          "identified": 418,
+          "registered": 360,
+          "show_up": 0.8268,
+          "visitors": 298,
+          "impressions": 98612,
+          "clicks": 3466,
+          "sessions": 2729
+        },
+        "C07": {
+          "spend_inr": 70000,
+          "identified": 673,
+          "registered": 485,
+          "show_up": 0.795,
+          "visitors": 385,
+          "impressions": 176897,
+          "clicks": 6663,
+          "sessions": 5112
+        },
+        "C05": {
+          "spend_inr": 80823,
+          "identified": 1141,
+          "registered": 974,
+          "show_up": 0.8328,
+          "visitors": 811,
+          "impressions": 201523,
+          "clicks": 9606,
+          "sessions": 7164
+        }
+      },
+      "totals": {
+        "spend_inr": 590823,
+        "identified": 5803,
+        "registered": 4869,
+        "impressions": 1494992,
+        "clicks": 57464,
+        "sessions": 44126,
+        "walk_ins": 388,
+        "verified_visitors_uncapped": 4378,
+        "verified_visitors": 4378,
+        "capacity_bound": false,
+        "registered_visitors": 3990,
+        "capacity_utilisation": 0.5781,
+        "est_unique_reach": 498331,
+        "show_up_registered": 0.8195,
+        "cpr_inr": 121.3,
+        "cpv_inr": 135.0,
+        "reserve_inr": 9177,
+        "day_visits": 6012,
+        "peak_day_footfall": 3139,
+        "peak_hour_admissions": 731,
+        "scanner_lanes_needed": 3
+      }
+    },
+    "stretch": {
+      "params": {
+        "city_cost_index": 1.05,
+        "marginal_cost_mult": 1.5,
+        "referral_k": 0.35,
+        "show_uplift": 0.1,
+        "crew_show": 0.9,
+        "amb_show": 0.82,
+        "pro_id_to_reg": 0.8,
+        "pro_show": 0.8,
+        "walkin_mult": 2.0,
+        "knee_mult": 2.0
+      },
+      "channels": {
+        "C01": {
+          "spend_inr": 135000,
+          "identified": 1605,
+          "registered": 1391,
+          "show_up": 0.9,
+          "visitors": 1252,
+          "impressions": 366386,
+          "clicks": 13009,
+          "sessions": 9860
+        },
+        "C02": {
+          "spend_inr": 13982,
+          "identified": 137,
+          "registered": 97,
+          "show_up": 0.55,
+          "visitors": 54,
+          "impressions": 46621,
+          "clicks": 983,
+          "sessions": 756
+        },
+        "C03": {
+          "spend_inr": 20000,
+          "identified": 158,
+          "registered": 113,
+          "show_up": 0.55,
+          "visitors": 62,
+          "impressions": 67693,
+          "clicks": 1703,
+          "sessions": 1313
+        },
+        "C04": {
+          "spend_inr": 175000,
+          "identified": 2110,
+          "registered": 1899,
+          "show_up": 0.9,
+          "visitors": 1709,
+          "impressions": 633737,
+          "clicks": 28420,
+          "sessions": 22134
+        },
+        "C06": {
+          "spend_inr": 25000,
+          "identified": 493,
+          "registered": 425,
+          "show_up": 0.858,
+          "visitors": 365,
+          "impressions": 116272,
+          "clicks": 4086,
+          "sessions": 3218
+        },
+        "C07": {
+          "spend_inr": 70000,
+          "identified": 853,
+          "registered": 683,
+          "show_up": 0.88,
+          "visitors": 601,
+          "impressions": 224153,
+          "clicks": 8443,
+          "sessions": 6477
+        },
+        "C05": {
+          "spend_inr": 124540,
+          "identified": 1889,
+          "registered": 1613,
+          "show_up": 0.8643,
+          "visitors": 1394,
+          "impressions": 333771,
+          "clicks": 15910,
+          "sessions": 11865
+        }
+      },
+      "totals": {
+        "spend_inr": 593522,
+        "identified": 7245,
+        "registered": 6221,
+        "impressions": 1788633,
+        "clicks": 72554,
+        "sessions": 55623,
+        "walk_ins": 706,
+        "verified_visitors_uncapped": 6143,
+        "verified_visitors": 6143,
+        "capacity_bound": false,
+        "registered_visitors": 5437,
+        "capacity_utilisation": 0.8112,
+        "est_unique_reach": 596211,
+        "show_up_registered": 0.874,
+        "cpr_inr": 95.4,
+        "cpv_inr": 96.6,
+        "reserve_inr": 6478,
+        "day_visits": 8436,
+        "peak_day_footfall": 4405,
+        "peak_hour_admissions": 1025,
+        "scanner_lanes_needed": 4
+      }
+    }
+  },
+  "plan": {
+    "media": {
+      "C01": 135000,
+      "C02": 55000,
+      "C03": 20000,
+      "C04": 175000,
+      "C06": 25000,
+      "C07": 70000
+    },
+    "fixed": {
+      "I3_referral_rewards_platform": 20000,
+      "I4_confirm_engine": 30000
+    },
+    "referral_reward_per_verified_inr": 75
+  },
+  "baseline_2025_playbook": {
+    "media": {
+      "C01": 45985,
+      "C02": 101825,
+      "C03": 64599,
+      "C04": 33942,
+      "C06": 15328,
+      "C07": 17518
+    },
+    "verified_visitors": 1857,
+    "registered": 2555,
+    "spend_inr": 290703,
+    "note": "2025 channel mix and rates, Bengaluru cost index, no new ideas"
+  },
+  "prioritization": {
+    "framework": "CIVR = confidence x incremental verified visitors / resource units; 1 resource unit = Rs 1L of incremental spend or 100 team-hours (Rs 1,000/hour)",
+    "ideas": [
+      {
+        "idea": "I1",
+        "name": "Club Crew Passes",
+        "incremental_visitors": 1334,
+        "incremental_spend_inr": 161127,
+        "team_hours": 260,
+        "confidence": 0.8,
+        "confidence_why": "Strongest 2025 channel on show-up (85.6%) and CPV (Rs 81); group mechanic untested",
+        "resource_units": 4.21,
+        "civr": 253,
+        "cost_per_incremental_visitor": 121,
+        "rank": 1
+      },
+      {
+        "idea": "I2",
+        "name": "Ambassadors paid per verified visitor",
+        "incremental_visitors": 762,
+        "incremental_spend_inr": 103256,
+        "team_hours": 220,
+        "confidence": 0.75,
+        "confidence_why": "2025 ambassadors: 520 regs, 75% show-up; pay-per-visit incentive untested",
+        "resource_units": 3.23,
+        "civr": 177,
+        "cost_per_incremental_visitor": 136,
+        "rank": 2
+      },
+      {
+        "idea": "I3",
+        "name": "Show-up-gated referral loop",
+        "incremental_visitors": 381,
+        "incremental_spend_inr": 46067,
+        "team_hours": 120,
+        "confidence": 0.7,
+        "confidence_why": "Referrals had lowest CPR (Rs 54); k=0.25 vs 0.14 observed is the main bet",
+        "resource_units": 1.66,
+        "civr": 161,
+        "cost_per_incremental_visitor": 121,
+        "rank": 3
+      },
+      {
+        "idea": "I4",
+        "name": "Confirm-and-Arrive engine",
+        "incremental_visitors": 353,
+        "incremental_spend_inr": 33443,
+        "team_hours": 140,
+        "confidence": 0.7,
+        "confidence_why": "Never-confirmed registrants showed 0% in 2025; +6% show-up lift and 1.5x walk-in capture are assumed",
+        "resource_units": 1.73,
+        "civr": 142,
+        "cost_per_incremental_visitor": 95,
+        "rank": 4
+      },
+      {
+        "idea": "I5",
+        "name": "Tech-park After-Hours pass",
+        "incremental_visitors": 327,
+        "incremental_spend_inr": 58854,
+        "team_hours": 160,
+        "confidence": 0.45,
+        "confidence_why": "New audience, no 2025 data for professionals; community proxy only",
+        "resource_units": 2.19,
+        "civr": 67,
+        "cost_per_incremental_visitor": 180,
+        "rank": 5
+      }
+    ],
+    "sum_of_leave_one_out": 3157,
+    "total_increment_all_ideas": 2749,
+    "overlap_or_synergy": 408,
+    "all_ideas_off_visitors": 1630,
+    "all_ideas_off_spend_inr": 205335,
+    "hours_used": 900,
+    "hours_available": 1800
+  },
+  "sensitivity": {
+    "base_uncapped": 4379,
+    "rows": [
+      {
+        "variable": "Saturation: marginal cost mult (2.4 / 1.8 / 1.3)",
+        "key": "marginal_cost_mult",
+        "low_value": 2.4,
+        "high_value": 1.3,
+        "visitors_low": 3904,
+        "visitors_high": 5109,
+        "swing": 1205
+      },
+      {
+        "variable": "Bengaluru cost index on CPL (1.30 / 1.15 / 1.00)",
+        "key": "city_cost_index",
+        "low_value": 1.3,
+        "high_value": 1.0,
+        "visitors_low": 3874,
+        "visitors_high": 5036,
+        "swing": 1162
+      },
+      {
+        "variable": "Referral coefficient k (0.14 / 0.25 / 0.35)",
+        "key": "referral_k",
+        "low_value": 0.14,
+        "high_value": 0.35,
+        "visitors_low": 3987,
+        "visitors_high": 4735,
+        "swing": 748
+      },
+      {
+        "variable": "Saturation knee x 2025 spend (1.0 / 1.5 / 2.0)",
+        "key": "knee_mult",
+        "low_value": 1.0,
+        "high_value": 2.0,
+        "visitors_low": 4066,
+        "visitors_high": 4668,
+        "swing": 602
+      },
+      {
+        "variable": "Show-up uplift from confirm engine (0% / +6% / +12%)",
+        "key": "show_uplift",
+        "low_value": 0.0,
+        "high_value": 0.12,
+        "visitors_low": 4149,
+        "visitors_high": 4544,
+        "swing": 395
+      },
+      {
+        "variable": "Crew-pass show-up (0.78 / 0.86 / 0.90)",
+        "key": "crew_show",
+        "low_value": 0.78,
+        "high_value": 0.9,
+        "visitors_low": 4259,
+        "visitors_high": 4379,
+        "swing": 120
+      }
+    ]
+  },
+  "pace_checkpoints": [
+    {
+      "date": "2026-12-26",
+      "weeks_before": 8,
+      "cum_share_2025": 0.2096,
+      "registrations_target": 1021
+    },
+    {
+      "date": "2027-01-09",
+      "weeks_before": 6,
+      "cum_share_2025": 0.4086,
+      "registrations_target": 1989
+    },
+    {
+      "date": "2027-01-23",
+      "weeks_before": 4,
+      "cum_share_2025": 0.5579,
+      "registrations_target": 2716
+    },
+    {
+      "date": "2027-02-06",
+      "weeks_before": 2,
+      "cum_share_2025": 0.8011,
+      "registrations_target": 3900
+    },
+    {
+      "date": "2027-02-13",
+      "weeks_before": 1,
+      "cum_share_2025": 0.9218,
+      "registrations_target": 4488
+    }
+  ]
+}

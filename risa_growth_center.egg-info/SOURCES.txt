@@ -1,8 +1,0 @@
-pyproject.toml
-app/__init__.py
-app/chat/__init__.py
-risa_growth_center.egg-info/PKG-INFO
-risa_growth_center.egg-info/SOURCES.txt
-risa_growth_center.egg-info/dependency_links.txt
-risa_growth_center.egg-info/requires.txt
-risa_growth_center.egg-info/top_level.txt

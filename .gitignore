@@ -7,3 +7,4 @@ var/
 .pytest_cache/
 docs/requests/
 docs/assignment.pdf
+*.egg-info/

@@ -141,7 +141,7 @@ No-op locally when env vars are missing.
 
 ## 7. LLM
 
-`LLM_MODEL` env, default `Qwen/Qwen3-235B-A22B-Instruct-2507`; fallbacks `openai/gpt-oss-120b`, `meta-llama/Llama-3.3-70B-Instruct`
+`LLM_MODEL` env, default `Qwen/Qwen3.8-27B:cerebras`; fallbacks `openai/gpt-oss-120b:cerebras`, `Qwen/Qwen3-235B-A22B-Instruct-2507`, `openai/gpt-oss-120b`, `meta-llama/Llama-3.3-70B-Instruct`
 (all verified to do tool calling via HF Inference Providers with our token). Token from env `HF_TOKEN`. For local dev the lead sets
 `HF_TOKEN` from the user's token file; never print, log or commit tokens.
 

@@ -23,12 +23,24 @@ from app.chat.tools import SQL_RULES, TOOL_SPECS, ToolContext, compact_schema, r
 
 log = logging.getLogger("app.chat")
 
-DEFAULT_MODEL = "Qwen/Qwen3-235B-A22B-Instruct-2507"
-FALLBACK_MODELS = ["openai/gpt-oss-120b", "meta-llama/Llama-3.3-70B-Instruct"]
+# Fast first, then accurate. Qwen3.8-27B on Cerebras: best eval pass rate of all candidates at ~3 s median per
+# answer (Qwen3-235B on its default providers: 8-12 s median, 25-35 s p90). Next: gpt-oss-120b on Cerebras (~2 s,
+# about one question less accurate), then the slower proven models on other providers in case Cerebras is down.
+# Benchmark: evals/results.md ("Model / provider latency benchmark").
+DEFAULT_MODEL = "Qwen/Qwen3.8-27B:cerebras"
+FALLBACK_MODELS = ["openai/gpt-oss-120b:cerebras", "Qwen/Qwen3-235B-A22B-Instruct-2507", "openai/gpt-oss-120b",
+                   "meta-llama/Llama-3.3-70B-Instruct"]
+FAST_PROVIDERS = (":cerebras", ":groq", ":sambanova")
 MAX_ROUNDS = 6
 TEMPERATURE = 0.1
 MAX_TOKENS = 1600
 MAX_HISTORY_MESSAGES = 16
+REASONING_EFFORT = "low"  # gpt-oss only
+# thinking models: hidden reasoning counts against max_tokens, so give them room for reasoning + a full answer
+THINKING_MODELS = ("openai/gpt-oss", "Qwen/Qwen3.8")
+MAX_TOKENS_THINKING = 4000
+LLM_TIMEOUT = 60  # seconds per call
+FAST_TIMEOUT = 20  # a fast provider answers in < 6 s; if it hangs, move on to the next model instead of waiting
 
 # reply-hash -> tool trace of the turn that produced it (so follow-ups know what was looked at)
 _TURN_CACHE: "OrderedDict[str, list[dict]]" = OrderedDict()
@@ -37,13 +49,38 @@ _TURN_CACHE_MAX = 500
 
 def _models() -> list[str]:
     first = os.environ.get("LLM_MODEL") or DEFAULT_MODEL
-    return [first] + [m for m in FALLBACK_MODELS if m != first]
+    fb = os.environ.get("LLM_FALLBACKS")
+    if fb is not None:  # comma-separated; "" or "none" disables fallbacks (used by the model benchmark)
+        fallbacks = [m.strip() for m in fb.split(",") if m.strip() and m.strip().lower() != "none"]
+    else:  # an LLM_MODEL override still falls back to the fast default first
+        fallbacks = [DEFAULT_MODEL] + FALLBACK_MODELS
+    out = [first]
+    for m in fallbacks:
+        if m not in out:
+            out.append(m)
+    return out
 
 
-def _client():
+def _is_thinking(model: str) -> bool:
+    return model.split(":")[0].startswith(THINKING_MODELS)
+
+
+def _model_kwargs(model: str, no_think: bool = False) -> dict:
+    """Per-model request options. gpt-oss: low reasoning effort cuts latency a lot on these lookups.
+    no_think=True is the rescue call after a thinking model spent its whole token budget reasoning."""
+    base = model.split(":")[0]
+    if base.startswith("openai/gpt-oss"):
+        effort = "low" if no_think else os.environ.get("LLM_REASONING_EFFORT", REASONING_EFFORT)
+        return {"extra_body": {"reasoning_effort": effort}} if effort else {}
+    if base.startswith("Qwen/Qwen3.8") and no_think:
+        return {"extra_body": {"reasoning_effort": "none"}}
+    return {}
+
+
+def _client(timeout: float = LLM_TIMEOUT):
     from huggingface_hub import InferenceClient
 
-    return InferenceClient(token=os.environ.get("HF_TOKEN"), timeout=90)
+    return InferenceClient(token=os.environ.get("HF_TOKEN"), timeout=timeout)
 
 
 def _hash(text: str) -> str:
@@ -148,9 +185,11 @@ class _Caller:
 
     def __init__(self, client=None):
         self.client = client or _client()
+        self.fast_client = client or _client(FAST_TIMEOUT)
         self.models = _models()
         self.idx = 0
         self.errors: list[str] = []
+        self.calls: list[float] = []  # seconds per successful LLM call
 
     @property
     def model(self) -> str:
@@ -161,12 +200,28 @@ class _Caller:
             model = self.models[self.idx]
             for attempt in range(2):
                 try:
-                    kw = dict(messages=messages, model=model, temperature=TEMPERATURE, max_tokens=MAX_TOKENS)
+                    thinking = _is_thinking(model)
+                    kw = dict(messages=messages, model=model, temperature=TEMPERATURE,
+                              max_tokens=MAX_TOKENS_THINKING if thinking else MAX_TOKENS)
+                    kw.update(_model_kwargs(model))
                     if tools:
                         kw["tools"] = TOOL_SPECS
                         kw["tool_choice"] = "auto"
-                    r = self.client.chat_completion(**kw)
-                    return r.choices[0].message
+                    cl = self.fast_client if model.endswith(FAST_PROVIDERS) else self.client
+                    t0 = time.perf_counter()
+                    r = cl.chat_completion(**kw)
+                    self.calls.append(round(time.perf_counter() - t0, 2))
+                    msg = r.choices[0].message
+                    if thinking and not msg.tool_calls and not _strip_think(msg.content or ""):
+                        # the whole budget went into hidden reasoning: ask again for the answer, without thinking
+                        log.warning("%s returned no answer (finish=%s); retrying without reasoning", model,
+                                    getattr(r.choices[0], "finish_reason", None))
+                        kw.update(_model_kwargs(model, no_think=True))
+                        t0 = time.perf_counter()
+                        r = cl.chat_completion(**kw)
+                        self.calls.append(round(time.perf_counter() - t0, 2))
+                        msg = r.choices[0].message
+                    return msg
                 except Exception as e:  # provider / network / bad request
                     msg = f"{model}: {type(e).__name__}: {str(e)[:200]}"
                     self.errors.append(msg)
@@ -275,6 +330,7 @@ def chat(messages: list[dict], as_of: str | None = None, *, conn=None, db_path: 
          client=None, max_rounds: int = MAX_ROUNDS) -> dict:
     from app import db as appdb
 
+    t_start = time.perf_counter()
     own = conn is None
     if own:
         conn = appdb.get_conn(db_path)
@@ -348,6 +404,11 @@ def chat(messages: list[dict], as_of: str | None = None, *, conn=None, db_path: 
             "model": call.model if "call" in locals() else None,
             "as_of": live["as_of"],
             "grounding": grounding,
+            "timing": {
+                "seconds": round(time.perf_counter() - t_start, 2),
+                "llm_calls": len(call.calls) if "call" in locals() else 0,
+                "llm_seconds": round(sum(call.calls), 2) if "call" in locals() else 0,
+            },
         }
     finally:
         if own:

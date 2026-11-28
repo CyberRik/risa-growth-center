@@ -66,11 +66,15 @@ _NORMALIZE = {
     " ": " ", " ": " ", " ": " ", " ": " ", "​": "", "‌": "", "‍": "", "﻿": "",
 }
 _NORM_RE = re.compile("|".join(map(re.escape, _NORMALIZE)))
+# thousands separators written as narrow no-break / thin / no-break space (SI style, some models emit it).
+# Plain ASCII spaces are left alone: "top 4 378" style merges of unrelated numbers would be worse.
+_GROUP_SEP_RE = re.compile(r"(?<=\d)[\u202f\u2009\u00a0](?=\d{3}(?!\d))")
 
 
 def normalize(text: str) -> str:
     """Map typographic hyphens/minus and exotic spaces (some models emit U+2011, U+202F, U+200B) to plain ASCII."""
-    return _NORM_RE.sub(lambda m: _NORMALIZE[m.group(0)], text or "")
+    text = _GROUP_SEP_RE.sub(",", text or "")  # "4<U+202F>378" -> "4,378" (before exotic spaces become plain spaces)
+    return _NORM_RE.sub(lambda m: _NORMALIZE[m.group(0)], text)
 
 
 def _blank(text: str) -> str:

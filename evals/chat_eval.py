@@ -279,6 +279,29 @@ def cross_check_metrics(base_db: Path) -> list[str]:
     return notes or ["app.metrics agrees with the independent SQL on all checked KPIs."]
 
 
+def _pct(xs: list[float], q: float) -> float:
+    if not xs:
+        return 0.0
+    xs = sorted(xs)
+    k = (len(xs) - 1) * q
+    lo, hi = int(k), min(int(k) + 1, len(xs) - 1)
+    return round(xs[lo] + (xs[hi] - xs[lo]) * (k - lo), 1)
+
+
+def latency_stats(results: list[dict]) -> dict:
+    """Per-answer (per chat turn) latency, LLM calls and corrective-round rate."""
+    outs = [o for r in results for o in r["outs"]]
+    secs = [o["timing"]["seconds"] for o in outs if o.get("timing")]
+    calls = [o["timing"]["llm_calls"] for o in outs if o.get("timing")]
+    retried = sum(1 for o in outs if (o.get("grounding") or {}).get("retried"))
+    models = sorted({o.get("model") or "none" for o in outs})
+    return {
+        "answers": len(outs), "median_s": _pct(secs, 0.5), "p90_s": _pct(secs, 0.9), "max_s": _pct(secs, 1.0),
+        "mean_llm_calls": round(sum(calls) / len(calls), 2) if calls else 0,
+        "corrective_rate": round(retried / len(outs), 3) if outs else 0, "models_used": models,
+    }
+
+
 def write_report(results: list[dict], path: Path, cross: list[str], model: str, elapsed: float):
     n = len(results)
     p = sum(r["passed"] for r in results)
@@ -297,6 +320,8 @@ def write_report(results: list[dict], path: Path, cross: list[str], model: str, 
         f"- **Pass rate: {p}/{n} = {100 * p / n:.1f}%**",
         f"- Grounding: {g_checked} numbers checked across all answers, {g_unver} left unverified after the automatic retry "
         f"({g_retry} answers needed a corrective round).",
+        "- Latency per answer: median {median_s}s, p90 {p90_s}s, max {max_s}s; {mean_llm_calls} LLM calls per answer on "
+        "average; corrective-round rate {corrective_rate:.0%}; models used: {models_used}.".format(**latency_stats(results)),
         "- Ground truth: independent SQL (`evals/truth.py`) on a fresh DB built from the source xlsx; changed-data cases "
         "mutate a temp copy first and expect the new numbers. Action cases also confirm the proposal and check the DB row + audit_log.",
         "",
@@ -335,7 +360,16 @@ def main():
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--out", default=str(ROOT / "evals" / "results.md"))
     ap.add_argument("--json", default=str(ROOT / "evals" / "results.jsonl"))
+    ap.add_argument("--model", default=None, help="benchmark one model[:provider]; disables fallbacks unless --fallbacks")
+    ap.add_argument("--fallbacks", default=None, help="comma-separated fallback models (with --model)")
     a = ap.parse_args()
+    try:  # model replies contain non-cp1252 characters (e.g. U+2011); never let a progress print kill the run
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+    if a.model:
+        os.environ["LLM_MODEL"] = a.model
+        os.environ["LLM_FALLBACKS"] = a.fallbacks or "none"
     load_token()
     cases = [json.loads(l) for l in (ROOT / "evals" / "questions.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     if a.only:
@@ -362,6 +396,8 @@ def main():
             fh.write(json.dumps(r, ensure_ascii=False, default=str) + "\n")
     p = sum(r["passed"] for r in results)
     print(f"\nPASS RATE {p}/{len(results)} -> {a.out}")
+    print("LATENCY " + json.dumps({"model": os.environ.get("LLM_MODEL") or model, "passed": p, "n": len(results),
+                                   **latency_stats(results)}))
 
 
 if __name__ == "__main__":

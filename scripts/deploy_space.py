@@ -23,7 +23,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--space", default="Rik0411/risa-growth-center")
     ap.add_argument("--db-repo", default="Rik0411/risa-growth-center-db")
-    ap.add_argument("--model", default=os.environ.get("LLM_MODEL", "Qwen/Qwen3-235B-A22B-Instruct-2507"))
+    ap.add_argument("--model", default=os.environ.get("LLM_MODEL", "Qwen/Qwen3.8-27B:cerebras"))
     a = ap.parse_args()
     tok = os.environ["HF_TOKEN"]
     api = HfApi(token=tok)

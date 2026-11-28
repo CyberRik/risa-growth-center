@@ -99,10 +99,12 @@ def test_citing_a_tool_that_was_not_called_is_caught(db_path):
 
 
 def test_model_fallback_on_error(db_path, monkeypatch):
+    from app.chat import agent
+
     monkeypatch.setenv("LLM_MODEL", "first/model")
     out, fc = _chat(db_path, [RuntimeError("400 bad request"), _msg("Hello.")])
-    assert out["model"] == "openai/gpt-oss-120b"
-    assert [c["model"] for c in fc.calls] == ["first/model", "openai/gpt-oss-120b"]
+    assert out["model"] == agent.DEFAULT_MODEL
+    assert [c["model"] for c in fc.calls] == ["first/model", agent.DEFAULT_MODEL]
 
 
 def test_all_models_down_returns_honest_message(db_path):
@@ -140,7 +142,8 @@ def test_http_chat_and_confirm_workflow(db_path, monkeypatch):
             "rationale": "CPV ₹337.14 vs portfolio"})]),
         _msg("Proposed a P0 task for Nisha Rao. Click **Confirm** to create it."),
     ]
-    monkeypatch.setattr(agent, "_client", lambda: FakeClient(script))
+    fc = FakeClient(script)
+    monkeypatch.setattr(agent, "_client", lambda *a, **k: fc)
     with TestClient(app) as c:
         r = c.post("/api/chat", json={"messages": [{"role": "user", "content": "create a task to fix creators"}]})
         assert r.status_code == 200, r.text
@@ -206,3 +209,57 @@ def test_asking_permission_in_text_is_turned_into_a_proposal(db_path):
     assert out["grounding"]["retried"] is True
     assert out["proposed_actions"][0]["payload"]["campaign_id"] == "C03"
     assert "Shall I" not in out["reply"]
+
+
+def test_model_chain_is_fast_first_and_configurable(monkeypatch):
+    from app.chat import agent
+
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    monkeypatch.delenv("LLM_FALLBACKS", raising=False)
+    chain = agent._models()
+    assert chain[0] == agent.DEFAULT_MODEL and chain[0].endswith(agent.FAST_PROVIDERS)
+    assert len(chain) == len(set(chain)) and len(chain) >= 3
+    monkeypatch.setenv("LLM_MODEL", "x/y")
+    monkeypatch.setenv("LLM_FALLBACKS", "none")
+    assert agent._models() == ["x/y"]
+    monkeypatch.setenv("LLM_FALLBACKS", "a/b, x/y,c/d")
+    assert agent._models() == ["x/y", "a/b", "c/d"]
+
+
+def test_gpt_oss_gets_low_reasoning_effort_and_timing_is_reported(db_path, monkeypatch):
+    from app.chat import agent
+
+    monkeypatch.delenv("LLM_REASONING_EFFORT", raising=False)
+    assert agent._model_kwargs("openai/gpt-oss-120b:cerebras") == {"extra_body": {"reasoning_effort": "low"}}
+    assert agent._model_kwargs("Qwen/Qwen3-235B-A22B-Instruct-2507") == {}
+    monkeypatch.setenv("LLM_MODEL", "openai/gpt-oss-120b:cerebras")
+    out, fc = _chat(db_path, [
+        _msg(calls=[("get_overview", {})]),
+        _msg("**Answer** - Spend is ₹2,74,000 as of 2025-04-20 [overview.kpis.spend_inr]."),
+    ])
+    assert fc.calls[0]["extra_body"] == {"reasoning_effort": "low"}
+    assert out["timing"]["llm_calls"] == 2 and out["timing"]["seconds"] >= 0
+
+
+def test_narrow_space_thousands_separators_are_one_number():
+    from app.chat.grounding import NumberPool, check_grounding, extract_mentions
+
+    vals = [m.value for m in extract_mentions("base 4 378 vs 4 023, total 1 234 567 and 3.5 %")]
+    assert vals == [4378.0, 4023.0, 1234567.0, 3.5]
+    pool = NumberPool()
+    pool.add_obj({"base": 4378, "scenario": 4023})
+    assert check_grounding("Base 4 378 -> 4 023 [run_plan_scenario]", pool)["unverified"] == []
+
+
+def test_thinking_model_that_only_reasoned_is_asked_again_without_reasoning(db_path, monkeypatch):
+    from app.chat import agent
+
+    monkeypatch.setenv("LLM_MODEL", "Qwen/Qwen3.8-27B:cerebras")
+    out, fc = _chat(db_path, [
+        _msg(calls=[("get_overview", {})]),
+        _msg(""),  # finish_reason=length: the whole budget went into hidden reasoning
+        _msg("**Answer** - Spend is ₹2,74,000 as of 2025-04-20 [overview.kpis.spend_inr]."),
+    ])
+    assert "2,74,000" in out["reply"] and out["grounding"]["unverified"] == []
+    assert fc.calls[1]["max_tokens"] == agent.MAX_TOKENS_THINKING
+    assert "extra_body" not in fc.calls[1] and fc.calls[2]["extra_body"] == {"reasoning_effort": "none"}

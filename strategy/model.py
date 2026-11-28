@@ -152,6 +152,24 @@ SCEN = {
 }
 SHOW_CAP = 0.90
 
+# Plan policy used when spend has to be cut (pay-on-result referral rewards overrun, or a smaller
+# envelope in app/plan_model.py): cut the lowest-value spend first. Paid social is first, as on slide 2.
+CUT_ORDER = ["C02", "C03", "C07", "C06", "C01", "C04"]
+IDEA_CHANNEL = {"I1": "C04", "I2": "C01", "I5": "C07"}   # ideas that own a media line
+
+
+def default_cfg():
+    """Everything run() reads besides the scenario params. app/plan_model.py passes a modified copy;
+    with these defaults the outputs are exactly the slide numbers."""
+    return {"media": dict(PLAN["media"]), "fixed": dict(PLAN["fixed"]),
+            "reward_per_verified_inr": PLAN["referral_reward_per_verified_inr"],
+            "budget_inr": ENVELOPE["budget_inr"], "show_cap": SHOW_CAP,
+            "walkin_rate": A["walkin_per_registered_visitor"], "capacity": dict(CAPACITY),
+            "cut_order": list(CUT_ORDER)}
+
+
+DEFAULT_CFG = default_cfg()
+
 
 def identified_from_spend(cid, spend, p):
     """Piecewise-linear saturation: below knee at base CPL, above at marginal CPL."""
@@ -163,9 +181,11 @@ def identified_from_spend(cid, spend, p):
     return knee / cpl + (spend - knee) / (cpl * p["marginal_cost_mult"])
 
 
-def run(p, active=("I1", "I3", "I2", "I4", "I5"), media=None):
-    media = dict(media or PLAN["media"])
+def run(p, active=("I1", "I3", "I2", "I4", "I5"), media=None, cfg=None):
+    cfg = cfg or DEFAULT_CFG
+    media = dict(media or cfg["media"])
     p = dict(p)
+    show_cap = cfg["show_cap"]
     rows = {}
     # Ideas switched off fall back to the 2025 playbook for that channel at 2025 spend x knee? No:
     # off = channel run like 2025 (same spend, same rates). That makes the leave-one-out increment honest.
@@ -189,7 +209,7 @@ def run(p, active=("I1", "I3", "I2", "I4", "I5"), media=None):
             # professionals mixed with community groups; own rates (assumed), spend above 2025 goes to pros
             id_to_reg = p["pro_id_to_reg"]
             show = p["pro_show"]
-        show = min(SHOW_CAP, show * (1 + uplift))
+        show = min(show_cap, show * (1 + uplift))
         reg = ident * id_to_reg
         rows[cid] = {"spend_inr": spend, "identified": ident, "registered": reg, "show_up": show,
                      "visitors": reg * show, "impressions": ident * h["imp_per_id"], "clicks": ident * h["clk_per_id"],
@@ -199,10 +219,10 @@ def run(p, active=("I1", "I3", "I2", "I4", "I5"), media=None):
     k = p["referral_k"] if "I3" in active else round(CAMP["C05"]["registered"] / (B["totals"]["registered_external"] - CAMP["C05"]["registered"]), 4)
     h5 = CH_HIST["C05"]
     reg5 = base_regs * k
-    show5 = min(SHOW_CAP, h5["show"] * (1 + uplift))
+    show5 = min(show_cap, h5["show"] * (1 + uplift))
     vis5 = reg5 * show5
     if "I3" in active:
-        spend5 = PLAN["fixed"]["I3_referral_rewards_platform"] + vis5 * PLAN["referral_reward_per_verified_inr"]
+        spend5 = cfg["fixed"]["I3_referral_rewards_platform"] + vis5 * cfg["reward_per_verified_inr"]
     else:
         spend5 = reg5 * CAMP["C05"]["cpr_inr"] * p["city_cost_index"]   # 2025 cost per registration
     ident5 = reg5 / h5["id_to_reg"]
@@ -210,29 +230,47 @@ def run(p, active=("I1", "I3", "I2", "I4", "I5"), media=None):
                    "impressions": ident5 * h5["imp_per_id"], "clicks": ident5 * h5["clk_per_id"], "sessions": ident5 * h5["sess_per_id"]}
     reg_vis = sum(r["visitors"] for r in rows.values())
     # on-day capture (metro-exit signage, gate QR quick-register) is part of I4; off = 2025 walk-in rate
-    walk = reg_vis * A["walkin_per_registered_visitor"] * (p["walkin_mult"] if "I4" in active else 1.0)
+    walk = reg_vis * cfg["walkin_rate"] * (p["walkin_mult"] if "I4" in active else 1.0)
     tot = {k2: sum(r[k2] for r in rows.values()) for k2 in ["spend_inr", "identified", "registered", "visitors",
                                                              "impressions", "clicks", "sessions"]}
     if "I4" in active:
-        tot["spend_inr"] += PLAN["fixed"]["I4_confirm_engine"]
+        tot["spend_inr"] += cfg["fixed"]["I4_confirm_engine"]
+    cap = cfg["capacity"]["unique_visitor_cap"]
     tot["walk_ins"] = walk
     tot["verified_visitors_uncapped"] = tot["visitors"] + walk
-    tot["verified_visitors"] = min(tot["verified_visitors_uncapped"], CAPACITY["unique_visitor_cap"])
-    tot["capacity_bound"] = tot["verified_visitors_uncapped"] > CAPACITY["unique_visitor_cap"]
+    tot["verified_visitors"] = min(tot["verified_visitors_uncapped"], cap)
+    tot["capacity_bound"] = tot["verified_visitors_uncapped"] > cap
     return rows, tot
 
 
-def run_budgeted(p, active=("I1", "I3", "I2", "I4", "I5")):
+def cut_spend(media, over, active, order=CUT_ORDER):
+    """Remove `over` rupees from media, lowest-value line first. Lines whose idea is off are skipped
+    (run() pins them at 2025 spend). Returns what could not be cut."""
+    for cid in order:
+        if over <= 0:
+            break
+        idea = next((i for i, c in IDEA_CHANNEL.items() if c == cid), None)
+        if cid not in media or (idea and idea not in active):
+            continue
+        new = max(0.0, media[cid] - over)
+        over -= media[cid] - new
+        media[cid] = new
+    return over
+
+
+def run_budgeted(p, active=("I1", "I3", "I2", "I4", "I5"), cfg=None):
     """Referral rewards are pay-on-result; if they push spend over budget, paid social (C02) is cut
-    by the overage (the pre-agreed funding rule), so no scenario ever exceeds the envelope."""
-    media = dict(PLAN["media"])
+    by the overage (the pre-agreed funding rule), then the next line in CUT_ORDER, so no scenario
+    exceeds the envelope (unless fixed costs alone exceed it)."""
+    cfg = cfg or DEFAULT_CFG
+    media = dict(cfg["media"])
     for _ in range(50):
-        rows, tot = run(p, active, media)
-        over = tot["spend_inr"] - ENVELOPE["budget_inr"]
+        rows, tot = run(p, active, media, cfg)
+        over = tot["spend_inr"] - cfg["budget_inr"]
         if over <= 0.5:
             break
-        media["C02"] = max(0.0, media["C02"] - over)
-    return rows, tot
+        cut_spend(media, over, active, cfg["cut_order"])
+    return rows, tot, media
 
 
 def rnd(rows, tot):
@@ -242,6 +280,146 @@ def rnd(rows, tot):
     return R, T
 
 
+def summarize(rows, tot, active=("I1", "I3", "I2", "I4", "I5"), cfg=None):
+    """Rounded per-channel rows + integer-consistent totals and venue/gate operations figures."""
+    cfg = cfg or DEFAULT_CFG
+    cap = cfg["capacity"]
+    R, T = rnd(rows, tot)
+    T["spend_inr"] = sum(r["spend_inr"] for r in R.values()) + (cfg["fixed"]["I4_confirm_engine"] if "I4" in active else 0)
+    T["registered"] = sum(r["registered"] for r in R.values())
+    T["identified"] = sum(r["identified"] for r in R.values())
+    T["registered_visitors"] = sum(r["visitors"] for r in R.values())
+    T["walk_ins"] = round(tot["walk_ins"])
+    T["verified_visitors_uncapped"] = T["registered_visitors"] + T["walk_ins"]
+    T["verified_visitors"] = min(T["verified_visitors_uncapped"], cap["unique_visitor_cap"])
+    T["impressions"] = sum(r["impressions"] for r in R.values())
+    T["clicks"] = sum(r["clicks"] for r in R.values())
+    T["sessions"] = sum(r["sessions"] for r in R.values())
+    T.pop("visitors", None)
+    T["capacity_bound"] = T["verified_visitors_uncapped"] > cap["unique_visitor_cap"]
+    T["capacity_utilisation"] = round(T["verified_visitors"] / cap["unique_visitor_cap"], 4)
+    T["est_unique_reach"] = round(T["impressions"] / A["impression_frequency"])
+    T["show_up_registered"] = round(T["registered_visitors"] / T["registered"], 4) if T["registered"] else None
+    T["cpr_inr"] = round(T["spend_inr"] / T["registered"], 1) if T["registered"] else None
+    T["cpv_inr"] = round(T["spend_inr"] / T["verified_visitors"], 1) if T["verified_visitors"] else None
+    T["reserve_inr"] = cfg["budget_inr"] - T["spend_inr"]
+    T["day_visits"] = round(T["verified_visitors"] * A["day_visits_per_unique"])
+    T["peak_day_footfall"] = round(T["day_visits"] * day1 / sum(B["checkin_ops"]["unique_visitors_by_day"].values()))
+    T["peak_hour_admissions"] = round(T["peak_day_footfall"] * cap["peak_hour_share_of_day_admissions"])
+    T["scanner_lanes_needed"] = -(-T["peak_hour_admissions"] // cap["scanner_lane_per_hour"])
+    return R, T
+
+
+def baseline_2025_playbook(p, cfg=None):
+    """2025 channel mix and rates at Rs 3L in Bengaluru, no new ideas."""
+    scale = 300_000 / B["totals"]["spend_inr"]
+    base0_media = {cid: round(CH_HIST[cid]["spend"] * scale) for cid in PLAN["media"]}
+    rows0, tot0 = run(dict(p), active=(), media=base0_media, cfg=cfg)
+    # rerun with channels as 2025 rates but scaled spend (run() resets C01/C04/C07 to 2025 spend when ideas off)
+    return {"media": base0_media, "verified_visitors": round(tot0["verified_visitors"]),
+            "registered": round(tot0["registered"]), "spend_inr": round(tot0["spend_inr"]),
+            "note": "2025 channel mix and rates, Bengaluru cost index, no new ideas"}
+
+
+CONFIDENCE = {"I1": 0.8, "I3": 0.7, "I2": 0.75, "I4": 0.7, "I5": 0.45}
+CONFIDENCE_WHY = {"I1": "Strongest 2025 channel on show-up (85.6%) and CPV (Rs 81); group mechanic untested",
+                  "I3": "Referrals had lowest CPR (Rs 54); k=0.25 vs 0.14 observed is the main bet",
+                  "I2": "2025 ambassadors: 520 regs, 75% show-up; pay-per-visit incentive untested",
+                  "I4": "Never-confirmed registrants showed 0% in 2025; +6% show-up lift and 1.5x walk-in capture are assumed",
+                  "I5": "New audience, no 2025 data for professionals; community proxy only"}
+HOUR_VALUE = 1_000   # INR per team-hour (assumed opportunity cost)
+
+
+def prioritize(p, active=("I1", "I3", "I2", "I4", "I5"), media=None, cfg=None):
+    """Leave-one-out increments and CIVR ranks for the active ideas (unbudgeted base run, as on slide 2).
+    Ideas that are switched off get an add-one-in increment instead and no rank."""
+    allI = tuple(i for i in IDEAS if i in active)
+    run_full = run(p, allI, media, cfg)[1]
+    full = run_full["verified_visitors_uncapped"]
+    inc = {}
+    for i in allI:
+        wo = run(p, active=tuple(x for x in allI if x != i), media=media, cfg=cfg)[1]
+        inc[i] = {"incremental_visitors": round(full - wo["verified_visitors_uncapped"]),
+                  "incremental_spend_inr": round(run_full["spend_inr"] - wo["spend_inr"])}
+    none = run(p, active=(), media=media, cfg=cfg)[1]
+    total_inc = full - none["verified_visitors_uncapped"]
+    overlap = sum(v["incremental_visitors"] for v in inc.values()) - total_inc
+    prio = []
+    for i, meta in IDEAS.items():
+        if i not in allI:
+            continue
+        cost = inc[i]["incremental_spend_inr"]
+        ru = (cost + meta["hours"] * HOUR_VALUE) / 100_000
+        civr = CONFIDENCE[i] * inc[i]["incremental_visitors"] / ru
+        prio.append({"idea": i, "name": meta["name"], "incremental_visitors": inc[i]["incremental_visitors"],
+                     "incremental_spend_inr": cost, "team_hours": meta["hours"], "confidence": CONFIDENCE[i],
+                     "confidence_why": CONFIDENCE_WHY[i], "resource_units": round(ru, 2),
+                     "civr": round(civr), "cost_per_incremental_visitor": round(cost / inc[i]["incremental_visitors"]) if inc[i]["incremental_visitors"] else None})
+    prio.sort(key=lambda x: -x["civr"])
+    for n, x in enumerate(prio, 1):
+        x["rank"] = n
+    off = []
+    for i, meta in IDEAS.items():
+        if i in allI:
+            continue
+        w = run(p, active=allI + (i,), media=media, cfg=cfg)[1]
+        off.append({"idea": i, "name": meta["name"], "active": False,
+                    "incremental_visitors_if_on": round(w["verified_visitors_uncapped"] - full),
+                    "incremental_spend_inr_if_on": round(w["spend_inr"] - run_full["spend_inr"]),
+                    "team_hours": meta["hours"], "confidence": CONFIDENCE[i], "confidence_why": CONFIDENCE_WHY[i]})
+    out = {"framework": "CIVR = confidence x incremental verified visitors / resource units; "
+                        "1 resource unit = Rs 1L of incremental spend or 100 team-hours (Rs 1,000/hour)",
+           "ideas": prio, "sum_of_leave_one_out": sum(v["incremental_visitors"] for v in inc.values()),
+           "total_increment_all_ideas": round(total_inc),
+           "overlap_or_synergy": round(overlap),
+           "all_ideas_off_visitors": round(none["verified_visitors_uncapped"]),
+           "all_ideas_off_spend_inr": round(none["spend_inr"]),
+           "hours_used": sum(m["hours"] for i, m in IDEAS.items() if i in allI),
+           "hours_available": ENVELOPE["team_hours_available"]}
+    if off:
+        out["ideas_off"] = off
+    return out
+
+
+SENS_SPEC = {
+    "Show-up uplift from confirm engine (0% / +6% / +12%)": ("show_uplift", 0.0, 0.12),
+    "Referral coefficient k (0.14 / 0.25 / 0.35)": ("referral_k", 0.14, 0.35),
+    "Bengaluru cost index on CPL (1.30 / 1.15 / 1.00)": ("city_cost_index", 1.30, 1.00),
+    "Saturation: marginal cost mult (2.4 / 1.8 / 1.3)": ("marginal_cost_mult", 2.4, 1.3),
+    "Saturation knee x 2025 spend (1.0 / 1.5 / 2.0)": ("knee_mult", 1.0, 2.0),
+    "Crew-pass show-up (0.78 / 0.86 / 0.90)": ("crew_show", 0.78, 0.90),
+}
+
+
+def sensitivity(p, active=("I1", "I3", "I2", "I4", "I5"), media=None, cfg=None):
+    """One variable at a time around p, before the venue cap."""
+    full = run(p, active, media, cfg)[1]["verified_visitors_uncapped"]
+    sens = []
+    for label, (key, lo, hi) in SENS_SPEC.items():
+        vals = []
+        for v in (lo, hi):
+            q = dict(p); q[key] = v
+            vals.append(round(run(q, active, media, cfg)[1]["verified_visitors_uncapped"]))
+        sens.append({"variable": label, "key": key, "low_value": lo, "high_value": hi,
+                     "visitors_low": vals[0], "visitors_high": vals[1], "swing": abs(vals[1] - vals[0])})
+    sens.sort(key=lambda x: -x["swing"])
+    return {"base_uncapped": round(full), "rows": sens}
+
+
+def pace_checkpoints(base_registered):
+    """Registration checkpoints (Saturdays before the event) from the 2025 pace curve."""
+    import datetime as dt
+    ev = dt.date(2027, 2, 20)
+    checkpoints = []
+    for w in [8, 6, 4, 2, 1]:
+        # cum_share at bucket w = share registered with >= 7*w days before
+        share_by = 1 - sum(c["registrations"] for c in B["pace_curve"] if c["weeks_before_event"] < w) / B["totals"]["registered_external"]
+        d = ev - dt.timedelta(days=7 * w)
+        checkpoints.append({"date": d.isoformat(), "weeks_before": w, "cum_share_2025": round(share_by, 4),
+                            "registrations_target": round(base_registered * share_by)})
+    return checkpoints
+
+
 def main():
     out = {"envelope": ENVELOPE, "assumptions": A, "capacity": CAPACITY, "audiences": AUDIENCES,
            "sources": {k: {"fact": v[0], "url": v[1]} for k, v in SOURCES.items()}, "scenarios": {}}
@@ -249,116 +427,21 @@ def main():
     out["plan"] = PLAN
 
     for name, p in SCEN.items():
-        rows, tot = run_budgeted(p)
-        R, T = rnd(rows, tot)
-        # integer-consistent totals: recompute from rounded rows
-        T["spend_inr"] = sum(r["spend_inr"] for r in R.values()) + PLAN["fixed"]["I4_confirm_engine"]
-        T["registered"] = sum(r["registered"] for r in R.values())
-        T["identified"] = sum(r["identified"] for r in R.values())
-        T["registered_visitors"] = sum(r["visitors"] for r in R.values())
-        T["walk_ins"] = round(tot["walk_ins"])
-        T["verified_visitors_uncapped"] = T["registered_visitors"] + T["walk_ins"]
-        T["verified_visitors"] = min(T["verified_visitors_uncapped"], CAPACITY["unique_visitor_cap"])
-        T["impressions"] = sum(r["impressions"] for r in R.values())
-        T["clicks"] = sum(r["clicks"] for r in R.values())
-        T["sessions"] = sum(r["sessions"] for r in R.values())
-        T.pop("visitors", None)
-        T["capacity_bound"] = T["verified_visitors_uncapped"] > CAPACITY["unique_visitor_cap"]
-        T["capacity_utilisation"] = round(T["verified_visitors"] / CAPACITY["unique_visitor_cap"], 4)
-        T["est_unique_reach"] = round(T["impressions"] / A["impression_frequency"])
-        T["show_up_registered"] = round(T["registered_visitors"] / T["registered"], 4)
-        T["cpr_inr"] = round(T["spend_inr"] / T["registered"], 1)
-        T["cpv_inr"] = round(T["spend_inr"] / T["verified_visitors"], 1)
-        T["reserve_inr"] = ENVELOPE["budget_inr"] - T["spend_inr"]
-        T["day_visits"] = round(T["verified_visitors"] * A["day_visits_per_unique"])
-        T["peak_day_footfall"] = round(T["day_visits"] * day1 / sum(B["checkin_ops"]["unique_visitors_by_day"].values()))
-        T["peak_hour_admissions"] = round(T["peak_day_footfall"] * CAPACITY["peak_hour_share_of_day_admissions"])
-        T["scanner_lanes_needed"] = -(-T["peak_hour_admissions"] // CAPACITY["scanner_lane_per_hour"])
+        rows, tot, _media = run_budgeted(p)
+        R, T = summarize(rows, tot)
         out["scenarios"][name] = {"params": p, "channels": R, "totals": T}
 
     # ---------------- baseline: 2025 playbook in Bengaluru at Rs 3L (same mix) ----------------
-    scale = 300_000 / B["totals"]["spend_inr"]
-    base0_media = {cid: round(CH_HIST[cid]["spend"] * scale) for cid in PLAN["media"]}
-    p0 = dict(SCEN["base"])
-    rows0, tot0 = run(p0, active=(), media=base0_media)
-    # rerun with channels as 2025 rates but scaled spend (run() resets C01/C04/C07 to 2025 spend when ideas off)
-    out["baseline_2025_playbook"] = {"media": base0_media, "verified_visitors": round(tot0["verified_visitors"]),
-                                     "registered": round(tot0["registered"]), "spend_inr": round(tot0["spend_inr"]),
-                                     "note": "2025 channel mix and rates, Bengaluru cost index, no new ideas"}
+    out["baseline_2025_playbook"] = baseline_2025_playbook(SCEN["base"])
 
-    # ---------------- leave-one-out increments (base) ----------------
-    allI = tuple(IDEAS)
-    full = run(SCEN["base"])[1]["verified_visitors_uncapped"]
-    inc = {}
-    for i in allI:
-        wo = run(SCEN["base"], active=tuple(x for x in allI if x != i))[1]
-        inc[i] = {"incremental_visitors": round(full - wo["verified_visitors_uncapped"]),
-                  "incremental_spend_inr": round(run(SCEN["base"])[1]["spend_inr"] - wo["spend_inr"])}
-    none = run(SCEN["base"], active=())[1]
-    total_inc = full - none["verified_visitors_uncapped"]
-    overlap = sum(v["incremental_visitors"] for v in inc.values()) - total_inc
-    # prioritisation: CIVR = confidence x incremental visitors / resource units
-    conf = {"I1": 0.8, "I3": 0.7, "I2": 0.75, "I4": 0.7, "I5": 0.45}
-    conf_why = {"I1": "Strongest 2025 channel on show-up (85.6%) and CPV (Rs 81); group mechanic untested",
-                "I3": "Referrals had lowest CPR (Rs 54); k=0.25 vs 0.14 observed is the main bet",
-                "I2": "2025 ambassadors: 520 regs, 75% show-up; pay-per-visit incentive untested",
-                "I4": "Never-confirmed registrants showed 0% in 2025; +6% show-up lift and 1.5x walk-in capture are assumed",
-                "I5": "New audience, no 2025 data for professionals; community proxy only"}
-    HOUR_VALUE = 1_000   # INR per team-hour (assumed opportunity cost)
-    prio = []
-    for i, meta in IDEAS.items():
-        cost = inc[i]["incremental_spend_inr"]
-        ru = (cost + meta["hours"] * HOUR_VALUE) / 100_000
-        civr = conf[i] * inc[i]["incremental_visitors"] / ru
-        prio.append({"idea": i, "name": meta["name"], "incremental_visitors": inc[i]["incremental_visitors"],
-                     "incremental_spend_inr": cost, "team_hours": meta["hours"], "confidence": conf[i],
-                     "confidence_why": conf_why[i], "resource_units": round(ru, 2),
-                     "civr": round(civr), "cost_per_incremental_visitor": round(cost / inc[i]["incremental_visitors"]) if inc[i]["incremental_visitors"] else None})
-    prio.sort(key=lambda x: -x["civr"])
-    for n, x in enumerate(prio, 1):
-        x["rank"] = n
-    out["prioritization"] = {"framework": "CIVR = confidence x incremental verified visitors / resource units; "
-                                          "1 resource unit = Rs 1L of incremental spend or 100 team-hours (Rs 1,000/hour)",
-                             "ideas": prio, "sum_of_leave_one_out": sum(v["incremental_visitors"] for v in inc.values()),
-                             "total_increment_all_ideas": round(total_inc),
-                             "overlap_or_synergy": round(overlap),
-                             "all_ideas_off_visitors": round(none["verified_visitors_uncapped"]),
-                             "all_ideas_off_spend_inr": round(none["spend_inr"]),
-                             "hours_used": sum(m["hours"] for m in IDEAS.values()),
-                             "hours_available": ENVELOPE["team_hours_available"]}
+    # ---------------- leave-one-out increments (base) + CIVR ----------------
+    out["prioritization"] = prioritize(SCEN["base"])
 
     # ---------------- sensitivity (base, one at a time) ----------------
-    sens_spec = {
-        "Show-up uplift from confirm engine (0% / +6% / +12%)": ("show_uplift", 0.0, 0.12),
-        "Referral coefficient k (0.14 / 0.25 / 0.35)": ("referral_k", 0.14, 0.35),
-        "Bengaluru cost index on CPL (1.30 / 1.15 / 1.00)": ("city_cost_index", 1.30, 1.00),
-        "Saturation: marginal cost mult (2.4 / 1.8 / 1.3)": ("marginal_cost_mult", 2.4, 1.3),
-        "Saturation knee x 2025 spend (1.0 / 1.5 / 2.0)": ("knee_mult", 1.0, 2.0),
-        "Crew-pass show-up (0.78 / 0.86 / 0.90)": ("crew_show", 0.78, 0.90),
-    }
-    sens = []
-    for label, (key, lo, hi) in sens_spec.items():
-        vals = []
-        for v in (lo, hi):
-            p = dict(SCEN["base"]); p[key] = v
-            vals.append(round(run(p)[1]["verified_visitors_uncapped"]))
-        sens.append({"variable": label, "key": key, "low_value": lo, "high_value": hi,
-                     "visitors_low": vals[0], "visitors_high": vals[1], "swing": abs(vals[1] - vals[0])})
-    sens.sort(key=lambda x: -x["swing"])
-    out["sensitivity"] = {"base_uncapped": round(full), "rows": sens}
+    out["sensitivity"] = sensitivity(SCEN["base"])
 
     # ---------------- weekly pace checkpoints (from 2025 pace curve) ----------------
-    base_T = out["scenarios"]["base"]["totals"]
-    cum = {c["weeks_before_event"]: c["cum_share"] for c in B["pace_curve"]}
-    # cum_share at bucket w = share registered with >= 7*w days before; checkpoint dates (Sunday) before event Sat 20 Feb 2027
-    import datetime as dt
-    ev = dt.date(2027, 2, 20)
-    checkpoints = []
-    for w in [8, 6, 4, 2, 1]:
-        share_by = 1 - sum(c["registrations"] for c in B["pace_curve"] if c["weeks_before_event"] < w) / B["totals"]["registered_external"]
-        d = ev - dt.timedelta(days=7 * w)
-        checkpoints.append({"date": d.isoformat(), "weeks_before": w, "cum_share_2025": round(share_by, 4),
-                            "registrations_target": round(base_T["registered"] * share_by)})
+    checkpoints = pace_checkpoints(out["scenarios"]["base"]["totals"]["registered"])
     out["pace_checkpoints"] = checkpoints
 
     (OUT / "model.json").write_text(json.dumps(out, indent=2), encoding="utf-8")

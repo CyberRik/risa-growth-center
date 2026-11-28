@@ -5,6 +5,8 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY app ./app
 COPY data ./data
+COPY strategy/model.py ./strategy/model.py
+COPY strategy/out/benchmarks.json ./strategy/out/benchmarks.json
 RUN pip install --upgrade pip && pip install . && mkdir -p /app/var && chown -R user /app
 USER user
 EXPOSE 7860

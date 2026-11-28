@@ -8,8 +8,9 @@ import campaigns from './views/campaigns.js';
 import decide from './views/decide.js';
 import execution from './views/execution.js';
 import data from './views/data.js';
+import plan from './views/plan.js';
 
-const VIEWS = { overview, campaigns, decide, execution, data };
+const VIEWS = { overview, campaigns, decide, execution, data, plan };
 const $ = (id) => document.getElementById(id);
 const main = $('main');
 let current = null, currentName = null, ctrl = null, timer = null, updating = null;
@@ -195,7 +196,7 @@ document.addEventListener('keydown', (e) => {
   if (['input', 'textarea', 'select'].includes(tag) || e.target.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
   if (document.querySelector('dialog[open]')) return;
   const names = Object.keys(VIEWS);
-  if (/^[1-5]$/.test(e.key)) { location.hash = '#/' + names[+e.key - 1]; e.preventDefault(); }
+  if (/^[1-6]$/.test(e.key)) { location.hash = '#/' + names[+e.key - 1]; e.preventDefault(); }
   else if (e.key === '[') { setAsOf(D.add(state.asOf, -1)); }
   else if (e.key === ']') { setAsOf(D.add(state.asOf, 1)); }
   else if (e.key === '/') { e.preventDefault(); document.getElementById('shell').classList.remove('cp-off'); $('cpInput').focus(); }

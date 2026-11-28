@@ -45,6 +45,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="RISA Growth Center", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.include_router(api_router)
+app.include_router(__import__("app.plan_api", fromlist=["router"]).router)  # Plan 2027 (live strategy model)
 
 try:  # copilot (owned by the copilot agent)
     from app.chat.router import router as chat_router

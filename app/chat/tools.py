@@ -384,6 +384,30 @@ def t_calculate(ctx, args):
     return out
 
 
+# ------------------------------------------------------------------ strategy what-if (Plan 2027)
+PLAN_NUM_PARAMS = (
+    "budget_inr", "city_cost_index", "crew_budget_inr", "ambassador_budget_inr", "after_hours_budget_inr",
+    "referral_reward_inr", "referral_platform_inr", "confirm_engine_inr", "paid_social_inr", "creators_inr", "organic_inr",
+    "knee_mult", "marginal_cost_mult", "referral_k", "show_uplift", "crew_show", "crew_threshold", "crew_size",
+    "amb_show", "pro_id_to_reg", "pro_show", "walkin_mult", "show_cap",
+    "venue_concurrent", "turnover_per_day", "event_days", "scanner_lane_per_hour",
+)
+
+
+def t_plan_scenario(ctx, args):
+    """Rerun the Bengaluru 2027 strategy model with changed assumptions; deltas vs the slide plan."""
+    from app import plan_model
+
+    params = {k: args[k] for k in PLAN_NUM_PARAMS if args.get(k) is not None}
+    off = args.get("ideas_off")
+    if off:
+        params["ideas_off"] = [off] if isinstance(off, str) else list(off)
+    try:
+        return plan_model.scenario_delta(params)
+    except plan_model.PlanParamError as e:
+        raise ToolError(str(e)) from None
+
+
 # ------------------------------------------------------------------ actions (proposal only)
 def validate_action(conn, atype: str, payload: dict) -> dict:
     """Validate and normalise an action payload. Shared by propose_action and /api/chat/confirm."""
@@ -542,6 +566,27 @@ TOOL_SPECS = [
     _fn("run_sql", "Read-only SQLite SELECT for questions the other tools do not cover (max 200 rows, 5 s). Apply as_of filters yourself.", {"query": {"type": "string"}}, ["query"]),
     _fn("calculate", "Exact arithmetic. Use for EVERY derived number (sums, ratios, differences, % of budget, combined CPR). Pass several labelled expressions at once. Numbers only, no thousands separators; functions: round, abs, min, max, sum, avg, sqrt.", {
         "expressions": {"type": "object", "additionalProperties": {"type": "string"}, "description": "{label: expression}, e.g. {\"combined_cpr\": \"(52000+18000)/(130+45)\"}"}}, ["expressions"]),
+    _fn("run_plan_scenario", "What-if on the Bengaluru 2027 STRATEGY PLAN (the 3 slides), not on 2025 campaign data. Reruns the strategy model with the given assumptions changed (omit a param to keep its slide value) and returns verified attendees for low/base/stretch vs the slide plan (4,378 base, 2,762 low, 6,143 stretch, venue limit 7,573), spend, cost per attendee, the channels that change most, re-ranked ideas (CIVR) and gate lines. Use for 'what if the budget is cut to Rs 4L', 'what if referrals only reach k=0.15', 'what if the venue holds 3,000', 'what if we drop crew passes'.", {
+        "budget_inr": {"type": "number", "description": "Total campaign budget in INR (slide: 600000). Rs 4L = 400000."},
+        "city_cost_index": {"type": "number", "description": "Bengaluru cost index on cost per lead (slide 1.15)."},
+        "referral_k": {"type": "number", "description": "Referral coefficient k = referred regs per other reg (slide 0.25; 2025 observed 0.14)."},
+        "show_uplift": {"type": "number", "description": "Confirm-engine relative show-up lift as a fraction (slide 0.06 = +6%)."},
+        "crew_show": {"type": "number", "description": "Crew-pass show-up rate 0-1 (slide 0.86)."},
+        "crew_threshold": {"type": "number", "description": "Share of a crew that must be verified to unlock perks (slide 0.70); affects gates only."},
+        "amb_show": {"type": "number", "description": "Ambassador-lead show-up 0-1 (slide 0.78)."},
+        "knee_mult": {"type": "number", "description": "Saturation knee as a multiple of 2025 channel spend (slide 1.5)."},
+        "marginal_cost_mult": {"type": "number", "description": "Cost multiplier above the knee (slide 1.8)."},
+        "walkin_mult": {"type": "number", "description": "Walk-in capture vs 2025 rate (slide 1.5)."},
+        "venue_concurrent": {"type": "number", "description": "Licensed concurrent venue capacity (slide 4000)."},
+        "turnover_per_day": {"type": "number", "description": "Venue turnover per day (slide 1.3)."},
+        "event_days": {"type": "number", "description": "Event days (slide 2)."},
+        "crew_budget_inr": {"type": "number", "description": "Club Crew Passes media budget (slide 175000)."},
+        "ambassador_budget_inr": {"type": "number", "description": "Ambassadors budget (slide 135000)."},
+        "after_hours_budget_inr": {"type": "number", "description": "Tech-park After-Hours budget (slide 70000)."},
+        "paid_social_inr": {"type": "number", "description": "Paid social budget (slide 55000)."},
+        "referral_reward_inr": {"type": "number", "description": "Referral reward per verified referred attendee (slide 75)."},
+        "confirm_engine_inr": {"type": "number", "description": "Confirm-and-Arrive engine cost (slide 30000)."},
+        "ideas_off": {"type": "array", "items": {"type": "string", "enum": ["I1", "I2", "I3", "I4", "I5"]}, "description": "Ideas to switch off: I1 crew passes, I2 ambassadors, I3 referral loop, I4 confirm engine, I5 After-Hours."}}),
     _fn("propose_action", "Propose a write (does NOT execute). The user confirms in the UI. Types: create_task {title, description, campaign_id, owner_name, due_date YYYY-MM-DD, priority P0|P1|P2}; update_campaign {campaign_id, status planned|active|paused|stopped, planned_budget_inr, notes}; add_note {campaign_id, note}.", {
         "type": {"type": "string", "enum": list(ACTION_TYPES)}, "payload": {"type": "object"},
         "rationale": {"type": "string", "description": "One line: the evidence behind this action."}}, ["type", "payload", "rationale"]),
@@ -563,6 +608,7 @@ TOOLS: dict[str, Callable[[ToolContext, dict], Any]] = {
     "run_sql": t_run_sql,
     "calculate": t_calculate,
     "propose_action": t_propose_action,
+    "run_plan_scenario": t_plan_scenario,
 }
 
 
@@ -575,6 +621,9 @@ def _summarize(name: str, args: dict, result) -> str:
         return f"{result.get('row_count')} rows{' (truncated)' if result.get('truncated') else ''}"
     if name == "propose_action" and isinstance(result, dict):
         return f"proposed: {result.get('summary')}"
+    if name == "run_plan_scenario" and isinstance(result, dict) and "verified_attendees" in result:
+        v = result["verified_attendees"]
+        return "plan 2027 base " + ", ".join(f"{s} {v[s]['plan']}->{v[s]['scenario']}" for s in ("low", "base", "stretch"))
     if isinstance(result, list):
         return f"{len(result)} rows"
     if isinstance(result, dict):

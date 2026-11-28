@@ -37,7 +37,7 @@ def main():
         p = pathlib.Path(td) / "README.md"; p.write_text(SPACE_README, encoding="utf-8")
         api.upload_file(path_or_fileobj=str(p), path_in_repo="README.md", repo_id=a.space, repo_type="space")
     api.upload_folder(folder_path=str(root), repo_id=a.space, repo_type="space",
-                      allow_patterns=["app/**", "data/raw/**", "Dockerfile", "pyproject.toml"],
+                      allow_patterns=["app/**", "data/raw/**", "strategy/model.py", "strategy/out/benchmarks.json", "Dockerfile", "pyproject.toml"],
                       ignore_patterns=["**/__pycache__/**", "**/*.pyc", "app/static/mock/**"],
                       commit_message="Deploy from GitHub main")
     print(f"https://huggingface.co/spaces/{a.space}")

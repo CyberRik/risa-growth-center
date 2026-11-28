@@ -138,3 +138,10 @@ def peak_checkin_hour(conn, day="2025-04-12"):
 
 def conn_for(path: str) -> sqlite3.Connection:
     return sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+
+
+def plan(params=None):
+    """Plan 2027 what-if ground truth: the strategy model itself (app/plan_model.run_plan), not the DB."""
+    from app.plan_model import run_plan
+
+    return run_plan(params)

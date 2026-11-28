@@ -382,6 +382,12 @@ def _funnel_stages(tot: dict, *, confirmed: int, visitors: int, visitors_note: s
     for s in stages:
         s["conversion_from_prev"] = ratio(s["value"], prev) if prev is not None else None
         prev = s["value"]
+    walk_ins = tot.get("walk_in_visitors") or 0
+    if walk_ins and tot.get("registered_visitors") is not None:
+        # walk-ins never had a registration, so they are not part of "confirmed": compare like with like
+        stages[-1]["conversion_from_prev"] = ratio(tot["registered_visitors"], confirmed)
+        stages[-1]["conversion_basis"] = (f"of confirmed registrations (registered visitors only; {walk_ins} "
+                                          "walk-ins excluded)")
     if visitors_note:
         stages[-1]["note"] = visitors_note
     stages[4]["note"] = "People stages count distinct person_id; the stages above are anonymous events (not people)."
@@ -944,6 +950,32 @@ def diagnostics(conn: sqlite3.Connection, as_of: str | None = None) -> list[dict
                  "lead_to_reg": "Add follow-up (nurture, ambassador call) for identified leads who have not registered.",
                  "show_up": "Add reminders, confirmations and group check-in incentives; audit audience fit."}[worst])
 
+    # 3b) CTR decay (creative fatigue): last 14 days vs the campaign's first 14 days with impressions.
+    # Same line as the deck's paid-social guardrail: change when CTR < 70% of launch weeks.
+    if snap.phase == "pre_event" and len(snap.daily):
+        d = snap.daily[snap.daily["impressions"] > 0]
+        recent_start = (pd.Timestamp(snap.as_of) - pd.Timedelta(days=PACE_WINDOW_DAYS - 1)).strftime("%Y-%m-%d")
+        for cid, g in d.groupby("campaign_id"):
+            first = str(g["activity_date"].min())
+            launch_end = (pd.Timestamp(first) + pd.Timedelta(days=PACE_WINDOW_DAYS - 1)).strftime("%Y-%m-%d")
+            if recent_start <= launch_end:
+                continue  # windows overlap: too early to compare
+            la, re_ = g[g["activity_date"] <= launch_end], g[g["activity_date"] >= recent_start]
+            if re_["impressions"].sum() < 5000 or la["impressions"].sum() <= 0:
+                continue
+            l_ctr = la["clicks"].sum() / la["impressions"].sum()
+            r_ctr = re_["clicks"].sum() / re_["impressions"].sum()
+            if l_ctr > 0 and r_ctr / l_ctr < 0.7:
+                add("high" if r_ctr / l_ctr < 0.5 else "medium", "ctr_decay", cid,
+                    f"{name(cid)} CTR fell to {r_ctr:.2%} in the last {PACE_WINDOW_DAYS} days from {l_ctr:.2%} "
+                    f"in its first {PACE_WINDOW_DAYS} days ({r_ctr / l_ctr:.2f}x)",
+                    {"launch_ctr": round(float(l_ctr), 4), "recent_ctr": round(float(r_ctr), 4),
+                     "ratio": round(float(r_ctr / l_ctr), 2), "launch_window": f"{first} to {launch_end}",
+                     "recent_window": f"{recent_start} to {snap.as_of}",
+                     "recent_impressions": int(re_["impressions"].sum())},
+                    "Creative fatigue: rotate creative or audience; hold spend at its floor until CTR recovers "
+                    "(CTR is an anonymous-event rate).")
+
     # 4) cost outliers (CPR / marginal CPR / CPV)
     port_cpr = _inr(f["spend_inr"].sum(), f["registered"].sum())
     for cid, r in f.iterrows():
@@ -967,9 +999,10 @@ def diagnostics(conn: sqlite3.Connection, as_of: str | None = None) -> list[dict
             cpv = _inr(r["spend_inr"], r["visitors"])
             if cpv and port_cpv and cpv >= 1.5 * port_cpv:
                 add("high", "cpv_outlier", cid, f"{name(cid)} cost per verified visitor INR {cpv:.0f} is "
-                    f"{cpv / port_cpv:.1f}x portfolio (INR {port_cpv:.0f})",
+                    f"{cpv / port_cpv:.1f}x the campaign portfolio (INR {port_cpv:.0f}, walk-ins excluded)",
                     {"spend_inr": int(r["spend_inr"]), "visitors": int(r["visitors"]), "cpv_inr": cpv,
-                     "portfolio_cpv_inr": port_cpv, "ratio": round(cpv / port_cpv, 2)},
+                     "portfolio_cpv_inr": port_cpv, "ratio": round(cpv / port_cpv, 2),
+                     "portfolio_basis": "campaign-attributed visitors only (walk-ins have no spend)"},
                     "Attendance is the goal: deprioritise this channel next edition unless show-up is fixed.")
 
     # 5) spend without registrations (window) and with no activity
@@ -1137,7 +1170,8 @@ def budget_reallocation(conn: sqlite3.Connection, as_of: str | None = None, tota
                          f"marginal CPR over the last {PACE_WINDOW_DAYS} days to {snap.ref_date}."),
         ("Expected show-up = actual verified show-up per campaign." if post else
          f"Expected show-up = ASSUMED_SHOW_UP {ASSUMED_SHOW_UP:.0%} x campaign active share / portfolio active share (assumption)."),
-        "Stopped or paused campaigns receive no new budget.",
+        "Stopped or paused campaigns, and campaigns whose verdict is 'stop', receive no new budget; money that "
+        "no eligible campaign can absorb under the cap stays unallocated (reserve).",
     ]
     if post:
         pool = budget
@@ -1153,11 +1187,15 @@ def budget_reallocation(conn: sqlite3.Connection, as_of: str | None = None, tota
                               f"INR {tot['spend_inr']:,}, to be spent over {days_left} days to the event.")
     eligible = []
     excluded = []
+    verdicts = _verdicts(snap)
     for cid, r in f.iterrows():
         st = camps.loc[cid, "status"] if cid in camps.index else "active"
         uc, su = _py(r["mcpr"]), _py(r["exp_show_up"])
         if st in ("stopped", "paused"):
             excluded.append({"campaign_id": cid, "reason": f"status '{st}'"})
+        elif verdicts.get(cid) == "stop":
+            # the decision engine already says stop: the simulator must not hand it new money
+            excluded.append({"campaign_id": cid, "reason": "verdict 'stop' (see recommendations)"})
         elif uc is None or uc <= 0 or not su:
             excluded.append({"campaign_id": cid, "reason": "no registrations (or no spend) in the cost window: no cost evidence"})
         elif base_spend[cid] <= 0:

@@ -42,6 +42,7 @@ class ToolContext:
     pool: NumberPool = field(default_factory=NumberPool)
     proposals: list[dict] = field(default_factory=list)
     trace: list[dict] = field(default_factory=list)
+    last_user: str = ""  # the user's message this turn (gates unrequested campaign changes)
 
 
 # ------------------------------------------------------------------ helpers
@@ -496,8 +497,19 @@ def describe_action(conn, atype: str, p: dict) -> str:
     return f"Add note to {cname} ({p['campaign_id']}): \"{p['note'][:80]}\""
 
 
+# a campaign change (pause/stop/budget) may only be proposed when the user asked for an action or a decision
+_DECISION_RE = re.compile(
+    r"\b(?:pause|stop|resume|reactivate|cut|increase|decrease|reduce|raise|lower|set|change|move|shift|reallocat\w*|"
+    r"budget|propose|do it|go ahead|yes)\b|what (?:should|do) we do|should we|what to do|recommend|scale|kill|fix",
+    re.I,
+)
+
+
 def t_propose_action(ctx, args):
     atype = args.get("type")
+    if atype == "update_campaign" and ctx.last_user and not _DECISION_RE.search(ctx.last_user):
+        raise ToolError("the user did not ask to change a campaign (this is a lookup question): do not propose a "
+                        "campaign change; answer the question and, if useful, name the step in words")
     payload = args.get("payload") or {}
     if isinstance(payload, str):
         try:
@@ -566,7 +578,7 @@ TOOL_SPECS = [
     _fn("run_sql", "Read-only SQLite SELECT for questions the other tools do not cover (max 200 rows, 5 s). Apply as_of filters yourself.", {"query": {"type": "string"}}, ["query"]),
     _fn("calculate", "Exact arithmetic. Use for EVERY derived number (sums, ratios, differences, % of budget, combined CPR). Pass several labelled expressions at once. Numbers only, no thousands separators; functions: round, abs, min, max, sum, avg, sqrt.", {
         "expressions": {"type": "object", "additionalProperties": {"type": "string"}, "description": "{label: expression}, e.g. {\"combined_cpr\": \"(52000+18000)/(130+45)\"}"}}, ["expressions"]),
-    _fn("run_plan_scenario", "What-if on the Bengaluru 2027 STRATEGY PLAN (the 3 slides), not on 2025 campaign data. Reruns the strategy model with the given assumptions changed (omit a param to keep its slide value) and returns verified attendees for low/base/stretch vs the slide plan (4,378 base, 2,762 low, 6,143 stretch, venue limit 7,573), spend, cost per attendee, the channels that change most, re-ranked ideas (CIVR) and gate lines. Use for 'what if the budget is cut to Rs 4L', 'what if referrals only reach k=0.15', 'what if the venue holds 3,000', 'what if we drop crew passes'.", {
+    _fn("run_plan_scenario", "What-if on the Bengaluru 2027 STRATEGY PLAN (the 3 slides), not on 2025 campaign data. Reruns the strategy model with the given assumptions changed (omit a param to keep its slide value) and returns verified attendees for low/base/stretch vs the slide plan (4,378 base, 2,762 low, 6,143 stretch, venue limit 7,682), spend, cost per attendee, the channels that change most, re-ranked ideas (CIVR) and gate lines. Use for 'what if the budget is cut to Rs 4L', 'what if referrals only reach k=0.15', 'what if the venue holds 3,000', 'what if we drop crew passes'.", {
         "budget_inr": {"type": "number", "description": "Total campaign budget in INR (slide: 600000). Rs 4L = 400000."},
         "city_cost_index": {"type": "number", "description": "Bengaluru cost index on cost per lead (slide 1.15)."},
         "referral_k": {"type": "number", "description": "Referral coefficient k = referred regs per other reg (slide 0.25; 2025 observed 0.14)."},

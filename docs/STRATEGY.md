@@ -22,7 +22,7 @@ model share the same arithmetic. Each number is tagged by origin:
 Run CampusFest in **Bengaluru on Sat 20 and Sun 21 Feb 2027** with a **12-week campaign (30 Nov 2026 to
 18 Feb 2027)** and a **₹6.0L budget** (2× the 2025 revised budget). The base case is **4,378 verified external
 attendees** (2.1× the 2,050 in 2025). The stretch is **6,143** (3.0×), and the low case is 2,762. The hard ceiling
-is the venue: **7,573 unique attendees** across two days. The plan moves money from broad paid reach
+is the venue: **7,682 unique attendees** across two days. The plan moves money from broad paid reach
 (₹274 to ₹337 per attendee in 2025, 50% show-up) into channels where groups show up together: club crew
 passes, ambassadors paid per verified visit, and a referral loop that pays only on verified check-in. A
 confirm-and-arrive engine protects show-up across all channels.
@@ -89,8 +89,8 @@ Findings that shape the strategy:
 7. **Cancellation** was 6.5% of registrations at the end (183); 36 cancelled and then reconfirmed; 21.9% of
    cancellations happened in the last 14 days.
 8. **Walk-ins** were 125 verified attendees, 6.1% of attendees (6.49% of registered attendees).
-9. **Gate operations:** peak 400 verified admissions in one hour (12 Apr, 18:00); 1,470 unique on day 1 and 1,345 on
-   day 2, so 1.3732 day-visits per unique attendee.
+9. **Gate operations:** peak 400 verified admissions in one hour (12 Apr, 18:00); 1,430 unique external attendees on day 1 and
+   1,345 on day 2 (the 40 internal/staff/test admissions excluded), so 1.3537 day-visits per unique attendee.
 
 ## 4. Research (sourced facts)
 
@@ -158,9 +158,9 @@ Walk-ins = registered attendees × 6.49% (D) × capture multiplier (A).
 Verified attendees = min(registered attendees + walk-ins, venue limit).
 If pay-on-result referral rewards push total spend above ₹6L (stretch only), paid social is cut by the overage.
 
-**Capacity:** 4,000 × 1.3 = 5,200 day footfall; × 2 days = 10,400 day-visits; ÷ 1.3732 day-visits per unique
-attendee (D) = **7,573 unique**. Peak hour = peak-day footfall × 23.28% (2025 peak-hour share of a day's admissions,
-D). Stretch: 8,436 day-visits, peak day 4,405, peak hour 1,025 admissions, 4 scanner lanes.
+**Capacity:** 4,000 × 1.3 = 5,200 day footfall; × 2 days = 10,400 day-visits; ÷ 1.3537 day-visits per unique
+attendee (D) = **7,682 unique**. Peak hour = peak-day footfall × 23.59% (2025 peak-hour share of a day's admissions,
+D). Stretch: 8,316 day-visits, peak day 4,285, peak hour 1,011 admissions, 4 scanner lanes.
 
 ### Worked example: Club Crew Passes, base case
 
@@ -191,7 +191,7 @@ D). Stretch: 8,436 day-visits, peak day 4,405, peak hour 1,025 admissions, 4 sca
 | Spend | ₹2,74,000 | ₹5,54,773 | ₹5,90,823 | ₹5,93,522 |
 | Cost per registration | ₹98 | ₹162 | ₹121 | ₹95 |
 | Cost per verified attendee | ₹134 | ₹201 | ₹135 | ₹97 |
-| Share of venue limit (7,573) | | 36% | 58% | 81% |
+| Share of venue limit (7,682) | | 36% | 57% | 80% |
 
 The low case spends less because tranches are not released when gates fail (₹45,227 held back).
 
@@ -317,7 +317,7 @@ arrived by that many weeks before the event):
 | Confirm engine | Show-up; message fatigue, metro disruption | Treatment vs holdout 72 h confirm rate, opt-outs, T-1 reconfirm | 23 Jan | Gap ≥ 3 pts and opt-outs ≤ 2% | Gap 0 to 3 pts | Gap ≤ 0 or opt-outs > 3% | Scale: 100% + T-1 call to crew leads. Stop: SMS only. If T-1 reconfirm < 70% on 19 Feb: release waitlist, push gate quick-register |
 | After-Hours | Professional CPR; they may not travel to campus | Pilot CPR, lead→reg, slot sell-through | 20 Dec | CPR ≤ ₹150 and lead→reg ≥ 60% | ₹150 to ₹250 | > ₹250 | Scale: release ₹55k. Change: employer clubs. Stop: ₹55k to crews |
 | Paid social floor | Creative fatigue | CTR vs launch week, weekly CPR | Weekly | CPR ≤ ₹150: hold at floor | CTR < 70% of launch week: new creative | CPR > ₹250 two weeks | Pause, move money to the idea furthest ahead of its gate |
-| Pace and capacity | Registrations vs curve; venue limit | Cumulative registrations vs checkpoint | 23 Jan, 6 Feb | ≥ 110%: check gates and lanes | 85 to 110%: hold | < 85% (2,309 on 23 Jan): reallocate | If projected attendees pass 6,816 (90% of limit) by 6 Feb: waitlist only, add 2 scanner lanes |
+| Pace and capacity | Registrations vs curve; venue limit | Cumulative registrations vs checkpoint | 23 Jan, 6 Feb | ≥ 110%: check gates and lanes | 85 to 110%: hold | < 85% (2,309 on 23 Jan): reallocate | If projected attendees pass 6,914 (90% of limit) by 6 Feb: waitlist only, add 2 scanner lanes |
 
 Threshold derivations: 61 crews = 1,488 crew registrations ÷ 10 × 40.86% (2025 share by T-6 weeks). Ambassador
 plan rate = 1,109 ÷ 120 ÷ 11 weeks = 0.84. The 2,309 pace floor = 85% × 2,716. At k = 0.17 the base falls by 285

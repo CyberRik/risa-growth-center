@@ -341,6 +341,7 @@ def chat(messages: list[dict], as_of: str | None = None, *, conn=None, db_path: 
         system = build_system_prompt(live)
         hist = _history(messages)
         last_user = hist[-1]["content"] if hist else ""
+        ctx.last_user = last_user if hist and hist[-1]["role"] == "user" else ""
         if not hist or hist[-1]["role"] != "user":
             return {"reply": "Ask me a question about the campaign data.", "tool_trace": [], "proposed_actions": [],
                     "model": None, "as_of": live["as_of"], "grounding": {"checked": 0, "verified": 0, "unverified": [], "uncalled_citations": []}}
@@ -363,7 +364,10 @@ def chat(messages: list[dict], as_of: str | None = None, *, conn=None, db_path: 
                     reply2 = _run_rounds(call, convo, ctx, 3)
                 except LLMUnavailable:
                     reply2 = ""
-                if reply2 and len(reply2.strip()) < 300 and len(reply) > 2 * len(reply2) and not grounding["unverified"]:
+                only_proposal = (reply2 and "evidence" in reply.lower() and "evidence" not in reply2.lower()
+                                 and len(reply) > len(reply2))
+                if reply2 and (only_proposal or (len(reply2.strip()) < 300 and len(reply) > 2 * len(reply2)
+                                                 and not grounding["unverified"])):
                     # the corrective round only added the proposal: keep the analysis, drop the permission question
                     kept = "\n".join(ln for ln in reply.splitlines() if not _ASKS_PERMISSION_RE.search(ln)).rstrip()
                     reply2 = kept + "\n\n" + reply2.strip()

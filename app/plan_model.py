@@ -2,7 +2,7 @@
 
 `run_plan(params)` reruns the strategy model (`strategy/model.py`, the same code that produced the
 slides) with any subset of the assumptions changed. With no params it reproduces
-`strategy/out/model.json` exactly (base 4,378, stretch 6,143, low 2,762, venue limit 7,573, the
+`strategy/out/model.json` exactly (base 4,378, stretch 6,143, low 2,762, venue limit 7,682, the
 per-channel table, the five ideas with leave-one-out increments and CIVR ranks, the sensitivity
 table and the dated gate checkpoints of slide 3).
 

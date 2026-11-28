@@ -15,11 +15,13 @@ export function funnelHTML(raw) {
   const row = (s, i, arr, max, cls) => {
     const v = +s.value || 0;
     const prev = i > 0 ? +arr[i - 1].value : null;
-    const conv = prev ? v / prev : null;
+    // the API sets conversion_basis when the raw ratio would mix populations (e.g. walk-ins vs confirmed)
+    const conv = s.conversion_basis && isNum(s.conversion_from_prev) ? s.conversion_from_prev : (prev ? v / prev : null);
+    const convLbl = s.conversion_basis ? esc(s.conversion_basis) : 'of ' + esc(i > 0 ? arr[i - 1].stage.toLowerCase() : '');
     return `<div class="st">${esc(s.stage)}</div>
       <div class="bar ${cls}" role="img" aria-label="${esc(s.stage)}: ${v}"><i style="width:${Math.max(0.4, (v / max) * 100)}%"></i></div>
       <div class="v">${fmt.int(s.value)}</div>
-      ${i > 0 ? `<div class="cv" style="grid-column:2/4">${isNum(conv) ? fmt.pct(conv) + ' of ' + esc(arr[i - 1].stage.toLowerCase()) : ''}</div>` : ''}`;
+      ${i > 0 ? `<div class="cv" style="grid-column:2/4">${isNum(conv) ? fmt.pct(conv) + ' ' + convLbl : ''}</div>` : ''}`;
   };
   return `<div class="funnel">
     ${ev.length ? `<div class="grp">Anonymous events: platform counts, not people. One person can create many.</div>` : ''}

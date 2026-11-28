@@ -285,3 +285,15 @@ def test_citation_check():
     assert cited_tools(ans) == {"get_campaign_table", "get_targets", "run_sql"}
     assert uncalled_citations(ans, {"get_campaign_table", "get_overview"}) == ["run_sql"]
     assert uncalled_citations("no citations here", set()) == []
+
+
+def test_unrequested_campaign_change_is_refused():
+    """'Who owns it and what is its verdict?' used to come back with a proposal to pause the campaign."""
+    import sqlite3
+
+    from app.chat.tools import ToolContext, run_tool
+
+    ctx = ToolContext(conn=sqlite3.connect(":memory:"), db_path=":memory:", as_of="2025-03-15",
+                      last_user="Who owns it and what is its verdict?")
+    out = run_tool(ctx, "propose_action", {"type": "update_campaign", "payload": {"campaign_id": "C03", "status": "paused"}})
+    assert "did not ask to change a campaign" in out and not ctx.proposals

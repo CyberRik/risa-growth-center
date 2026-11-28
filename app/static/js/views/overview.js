@@ -48,12 +48,13 @@ function paceFrac() {
   return Math.min(1, Math.max(0, D.diff(state.asOf, state.minDate) / tot));
 }
 
-function kpi(label, val, goal, pctVal, { money = false, extra = '' } = {}) {
+function kpi(label, val, goal, pctVal, { money = false, extra = '', noPace = '' } = {}) {
   const pct = isNum(pctVal) ? pctVal : (isNum(val) && goal ? (val / goal) * 100 : null);
   const pace = paceFrac() * 100;
   let foot = '';
   if (isNum(pct)) {
     if (money) foot = `<span>${fmt.pctv(pct)} used</span><span>${fmt.inrShort(goal - val)} left</span>`;
+    else if (noPace) foot = `<span>${fmt.pctv(pct)} of goal</span><span class="muted">${noPace}</span>`;
     else {
       const gap = pct - pace;
       foot = `<span>${fmt.pctv(pct)} of goal</span><span class="${gap >= 0 ? 'delta-good' : 'delta-bad'}" title="Versus a straight-line pace to event day (${pace.toFixed(0)}% of the way there)">${gap >= 0 ? '+' : '-'}${Math.abs(gap).toFixed(1)} pts vs pace</span>`;
@@ -63,7 +64,7 @@ function kpi(label, val, goal, pctVal, { money = false, extra = '' } = {}) {
     <div class="lbl">${label}</div>
     <div class="big">${money ? fmt.inrShort(val) : fmt.int(val)}</div>
     <div class="of">of <b>${money ? fmt.inr(goal) : fmt.int(goal)}</b> ${money ? 'approved budget' : 'goal'}</div>
-    <div class="meter"><i class="${isNum(pct) && pct > 100 && money ? 'over' : ''}" style="width:${Math.min(100, pct || 0)}%"></i>${money ? '' : `<span class="pace" style="left:calc(${pace}% - 1px)" title="Linear pace marker"></span>`}</div>
+    <div class="meter"><i class="${isNum(pct) && pct > 100 && money ? 'over' : ''}" style="width:${Math.min(100, pct || 0)}%"></i>${money || noPace ? '' : `<span class="pace" style="left:calc(${pace}% - 1px)" title="Linear pace marker"></span>`}</div>
     <div class="foot">${foot}</div>${extra}
   </div>`;
 }
@@ -76,7 +77,9 @@ function paint({ ov, cum }) {
   board.innerHTML =
     kpi('Identified external people', k.identified_external_people, t.identified_external_people_goal, p.identified_pct) +
     kpi('Registered external people', k.registered_external, t.registration_goal, p.registration_pct) +
-    kpi('Verified external visitors', k.unique_external_visitors, t.unique_external_visitors_goal, p.visitors_pct) +
+    // visitors only exist on event days, so a straight-line pace before the event is meaningless
+    kpi('Verified external visitors', k.unique_external_visitors, t.unique_external_visitors_goal, p.visitors_pct,
+      { noPace: ov.phase === 'pre_event' ? `event not started, projected ${fmt.int(ov.projection?.visitors?.base).replace(/<[^>]+>/g, '')}` : '' }) +
     kpi('Marketing spend', k.spend_inr, t.marketing_budget_inr, p.budget_used_pct, { money: true });
 
   const sc = k.status_counts || {};

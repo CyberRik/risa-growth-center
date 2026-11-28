@@ -263,3 +263,33 @@ def test_thinking_model_that_only_reasoned_is_asked_again_without_reasoning(db_p
     assert "2,74,000" in out["reply"] and out["grounding"]["unverified"] == []
     assert fc.calls[1]["max_tokens"] == agent.MAX_TOKENS_THINKING
     assert "extra_body" not in fc.calls[1] and fc.calls[2]["extra_body"] == {"reasoning_effort": "none"}
+
+
+def test_prompt_does_not_place_the_2025_event_in_a_city():
+    """The dataset is fictional and has no city; the copilot used to answer 'Bengaluru' from the prompt."""
+    from app.chat import prompts
+
+    head = prompts.SYSTEM_TEMPLATE.split("## Live context")[0]
+    assert "college fest in Bengaluru" not in head
+    assert "never say where the 2025 fest was held" in head
+    # proposals only for decisions/requests, not for every lookup
+    assert "Do NOT propose anything for a pure lookup" in prompts.SYSTEM_TEMPLATE
+
+
+def test_corrective_round_that_only_adds_a_proposal_keeps_the_analysis(db_path):
+    """Eval rec_scale_stop: the retry after a missing proposal returned only the proposal list and the scale/stop
+    analysis was lost. The analysis must survive and the proposal line is appended."""
+    analysis = ("**Answer** - Scale College Partnerships, stop Creator Partners.\n\n**Evidence**\n"
+                "- Creator Partners spend ₹59,000 [campaign_table C03.spend_inr]\n\n"
+                "**Next step** - I recommend a task to cut it; I can create it for you.")
+    script = [
+        _msg(calls=[("get_campaign_table", {"campaign_id": "C03"})]),
+        _msg(analysis),
+        _msg(calls=[("propose_action", {"type": "create_task", "payload": {
+            "title": "Cut Creator Partners", "campaign_id": "C03", "due_date": "2026-12-10", "priority": "P1"}})]),
+        _msg("The task is proposed (not executed): click **Confirm** on the card to create it. Nothing has changed "
+             "in the system until you confirm, and every change is audit-logged with the copilot as actor."),
+    ]
+    out, _ = _chat(db_path, script, text="Which campaigns should we scale and which should we stop?")
+    assert "Scale College Partnerships" in out["reply"] and "**Confirm**" in out["reply"]
+    assert len(out["proposed_actions"]) == 1

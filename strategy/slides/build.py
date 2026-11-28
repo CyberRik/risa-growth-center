@@ -29,12 +29,18 @@ PACE = {c["weeks_before"]: c for c in M["pace_checkpoints"]}
 BASE0 = M["baseline_2025_playbook"]
 
 
+def _half_up(v):
+    # Python's round() is banker's rounding (round(80.5) == 80); slides use the usual half-up rule
+    import math
+    return int(math.floor(v + 0.5))
+
+
 def n(v):
-    return f"{int(round(v)):,}"
+    return f"{_half_up(v):,}"
 
 
 def inr(v):
-    return f"₹{int(round(v)):,}"
+    return f"₹{_half_up(v):,}"
 
 
 def lakh(v, d=2):
@@ -66,10 +72,23 @@ qe = B["question_effect"]
 ne = B["nurture_effect"]
 lead_success = [x for x in B["show_up_by_lead_time"]]
 top3 = SENS[:3]
+pool_people = sum(a["size"] for a in M["audiences"] if a.get("size"))
+pool_share = BA["verified_visitors"] / pool_people
 cap90 = round(CAP["unique_visitor_cap"] * 0.9)
 import sys
 sys.path.insert(0, str(ROOT / "strategy"))
 import model as _model  # noqa: E402
+import tempfile  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from app import db as _adb, etl as _etl, metrics as _am  # noqa: E402
+_gc = _adb.get_conn(str(Path(tempfile.mkdtemp()) / "asof.db"))
+_adb.ensure_schema(_gc)
+_etl.run_etl(_adb.DEFAULT_XLSX, _gc, actor="system")
+REC31 = {r["campaign_id"]: r for r in _am.recommendations(_gc, "2025-03-31")}
+DIAG31 = {(d["kind"], d["campaign_id"]): d["evidence"] for d in _am.diagnostics(_gc, "2025-03-31")}
+_gc.close()
+ps_decay = DIAG31[("ctr_decay", "C02")]
+ps_marg = DIAG31[("rising_marginal_cost", "C02")]
 _p = dict(_model.SCEN["base"]); _p["referral_k"] = 0.17
 k_drop = _model.run(_model.SCEN["base"])[1]["verified_visitors_uncapped"] - _model.run(_p)[1]["verified_visitors_uncapped"]
 
@@ -180,9 +199,9 @@ slide1 = f"""
       <h3>Why believe the number</h3>
       <ul class="pts">
         <li>Every conversion rate is a 2025 channel rate {D}; we change the mix, not the physics. Base show-up {pct(BA['show_up_registered'])} is below partners' 85.6% in 2025.</li>
-        <li>The extra ₹3L buys attendees at <b>{inr(marg_cpv)} each</b>, below 2025's average {inr(T25['cpv_inr_all_visitors'])}: rerunning the 2025 mix at ₹3L gives only {n(BASE0['verified_visitors'])}.</li>
+        <li>The extra ₹3L buys attendees at <b>{inr(marg_cpv)} each</b>, below 2025's average {inr(T25['cpv_inr_all_visitors'])}: rerunning the 2025 mix at {lakh(BASE0['spend_inr'], 1)} gives only {n(BASE0['verified_visitors'])}.</li>
         <li>Saturation is priced in: beyond 1.5× 2025 spend a channel costs 1.8× more per lead {A}, set from paid social's CTR fall of {pct(1-ctr_mar['ctr']/ctr_feb['ctr'])} in one month {D}.</li>
-        <li>Base reaches 0.7% of the 6.8 lakh addressable pool; Bengaluru fests already draw 10,000 to 15,000 {Sx}.</li>
+        <li>Base needs only {pct(pool_share, 1)} of the {pool_people / 100000:.1f} lakh addressable pool to attend; Bengaluru fests already draw 10,000 to 15,000 {Sx}.</li>
       </ul>
       <h3>What moves the outcome most</h3>
       <table class="t sens"><tbody>
@@ -365,10 +384,10 @@ slide3 = f"""
     <div>
       <h3>How the Growth Center and its copilot run these decisions</h3>
       <ul class="gc">
-        <li><b>As-of replay.</b> Any date can be replayed without look-ahead. Replaying 2025 as of 31 Mar shows the signal we would have acted on: paid-social CTR down {pct(1-ctr_mar['ctr']/ctr_feb['ctr'])} on February and CPR at ₹{ctr_mar['cpr_inr']:.0f}, while partners fell to ₹{c04_mar['cpr_inr']:.0f}.</li>
+        <li><b>As-of replay.</b> Any date can be replayed without look-ahead. Replaying 2025 as of 31 Mar flags what we would have acted on: paid social at {REC31['C02']['verdict']}, CTR at {ps_decay['ratio']:.2f}× its launch weeks and marginal CPR {inr(ps_marg['marginal_cpr_inr'])}, while partners stay at {REC31['C04']['verdict']}.</li>
         <li><b>Verdict chips.</b> Each campaign shows scale, keep, fix or stop, with the threshold and the numbers behind it.</li>
         <li><b>Diagnostics with evidence.</b> Funnel bottlenecks, CTR decay, opt-out spikes and stuck unconfirmed registrations, each linked to its rows.</li>
-        <li><b>Reallocation simulator.</b> Moves budget by marginal cost per registration within the approved limit, before anyone touches spend.</li>
+        <li><b>Reallocation simulator.</b> Moves budget by marginal cost per expected verified visitor within the approved limit; stop-verdict campaigns get nothing.</li>
         <li><b>Copilot.</b> Answers from live data, re-checks every number it quotes against the database, says when data cannot answer, and proposes tasks (owner, due date, linked insight) that are written only after you confirm, with an audit log.</li>
       </ul>
     </div>
@@ -396,14 +415,27 @@ html = f"""<!doctype html>
 (SL / "slides.html").write_text(html, encoding="utf-8")
 
 PDF.parent.mkdir(parents=True, exist_ok=True)
+# print to a temp file first: the deliverable may be open (locked) in a PDF viewer on Windows.
+# Own profile dir: without it Chrome can hand the job to an already-running browser and exit 0 without printing.
+_tmpdir = Path(tempfile.mkdtemp())
+TMP_PDF = _tmpdir / PDF.name
 subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--virtual-time-budget=8000",
-                f"--print-to-pdf={PDF}", (SL / "slides.html").as_uri()], check=True, capture_output=True)
+                f"--user-data-dir={_tmpdir / 'chrome'}", f"--print-to-pdf={TMP_PDF}", (SL / "slides.html").as_uri()],
+               check=True, capture_output=True)
+if not TMP_PDF.exists():
+    raise SystemExit("Chrome did not write the PDF")
 try:
     import fitz
-    doc = fitz.open(PDF)
+    doc = fitz.open(TMP_PDF)
     print("pages:", doc.page_count, "size(in):", doc[0].rect.width / 72, doc[0].rect.height / 72)
     for i, pg in enumerate(doc):
         pg.get_pixmap(dpi=144).save(SL / f"preview-{i + 1}.png")
+    doc.close()
 except ImportError:
     print("pymupdf missing; no previews")
-print("wrote", PDF)
+import shutil  # noqa: E402
+try:
+    shutil.copyfile(TMP_PDF, PDF)
+    print("wrote", PDF)
+except PermissionError:
+    raise SystemExit(f"{PDF} is locked (open in a PDF viewer?). Close it and rerun; the new PDF is at {TMP_PDF}")

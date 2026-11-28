@@ -13,16 +13,16 @@
     "marginal_cost_mult": 1.8,
     "walkin_per_registered_visitor": 0.0649,
     "impression_frequency": 3.0,
-    "day_visits_per_unique": 1.3732
+    "day_visits_per_unique": 1.3537
   },
   "capacity": {
     "licensed_concurrent": 4000,
     "turnover_per_day": 1.3,
     "days": 2,
     "scanner_lane_per_hour": 300,
-    "peak_hour_share_of_day_admissions": 0.2328,
+    "peak_hour_share_of_day_admissions": 0.2359,
     "day_footfall_cap": 5200,
-    "unique_visitor_cap": 7573
+    "unique_visitor_cap": 7682
   },
   "audiences": [
     {
@@ -229,15 +229,15 @@
         "verified_visitors": 2762,
         "capacity_bound": false,
         "registered_visitors": 2594,
-        "capacity_utilisation": 0.3647,
+        "capacity_utilisation": 0.3595,
         "est_unique_reach": 368079,
         "show_up_registered": 0.758,
         "cpr_inr": 162.1,
         "cpv_inr": 200.9,
         "reserve_inr": 45227,
-        "day_visits": 3793,
-        "peak_day_footfall": 1981,
-        "peak_hour_admissions": 461,
+        "day_visits": 3739,
+        "peak_day_footfall": 1927,
+        "peak_hour_admissions": 455,
         "scanner_lanes_needed": 2
       }
     },
@@ -338,15 +338,15 @@
         "verified_visitors": 4378,
         "capacity_bound": false,
         "registered_visitors": 3990,
-        "capacity_utilisation": 0.5781,
+        "capacity_utilisation": 0.5699,
         "est_unique_reach": 498331,
         "show_up_registered": 0.8195,
         "cpr_inr": 121.3,
         "cpv_inr": 135.0,
         "reserve_inr": 9177,
-        "day_visits": 6012,
-        "peak_day_footfall": 3139,
-        "peak_hour_admissions": 731,
+        "day_visits": 5926,
+        "peak_day_footfall": 3054,
+        "peak_hour_admissions": 720,
         "scanner_lanes_needed": 3
       }
     },
@@ -447,15 +447,15 @@
         "verified_visitors": 6143,
         "capacity_bound": false,
         "registered_visitors": 5437,
-        "capacity_utilisation": 0.8112,
+        "capacity_utilisation": 0.7997,
         "est_unique_reach": 596211,
         "show_up_registered": 0.874,
         "cpr_inr": 95.4,
         "cpv_inr": 96.6,
         "reserve_inr": 6478,
-        "day_visits": 8436,
-        "peak_day_footfall": 4405,
-        "peak_hour_admissions": 1025,
+        "day_visits": 8316,
+        "peak_day_footfall": 4285,
+        "peak_hour_admissions": 1011,
         "scanner_lanes_needed": 4
       }
     }

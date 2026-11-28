@@ -785,7 +785,7 @@
     "peak_admissions_per_hour": 400,
     "peak_hour": "2025-04-12 18:00:00",
     "unique_visitors_by_day": {
-      "2025-04-12": 1470,
+      "2025-04-12": 1430,
       "2025-04-13": 1345
     },
     "visitors_with_multiple_admissions": 725,

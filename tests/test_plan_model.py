@@ -20,7 +20,7 @@ def plan():
 def test_defaults_equal_model_json(plan):
     assert plan["is_default"]
     h = plan["headline"]
-    assert (h["low"], h["base"], h["stretch"], h["venue_limit"]) == (2762, 4378, 6143, 7573)
+    assert (h["low"], h["base"], h["stretch"], h["venue_limit"]) == (2762, 4378, 6143, 7682)
     for s in ("low", "base", "stretch"):
         got, exp = plan["scenarios"][s], MODEL_JSON["scenarios"][s]
         assert got["channels"] == exp["channels"]
@@ -42,7 +42,7 @@ def test_slide_numbers_for_ideas_and_gates(plan):
     assert g["I1"]["numbers"]["crews_gate"] == 61                 # slide 3: >= 61 crews by 9 Jan
     assert g["I2"]["numbers"]["plan_regs_per_ambassador_week"] == 0.84
     assert g["I3"]["numbers"]["drop_at_k_0_17"] == 285            # slide 3 worked gate
-    assert g["guard_pace"]["numbers"] == {"pace_target_23_jan": 2716, "pace_floor_23_jan": 2309, "cap90": 6816}
+    assert g["guard_pace"]["numbers"] == {"pace_target_23_jan": 2716, "pace_floor_23_jan": 2309, "cap90": 6914}
     assert [c["registrations_target"] for c in plan["pace_checkpoints"]] == [1021, 1989, 2716, 3900, 4488, 4869]
     assert plan["compare_2025"]["verified_visitors"] == 2050
 
@@ -73,14 +73,14 @@ def test_budget_never_exceeded_and_cut_order():
 def test_venue_cap_binds():
     r = run_plan({"venue_concurrent": 2000})
     h = r["headline"]
-    assert h["venue_limit"] == int(int(2000 * 1.3) * 2 / 1.3732)
+    assert h["venue_limit"] == int(int(2000 * 1.3) * 2 / 1.3537)
     assert h["base"] == h["venue_limit"] < h["base_uncapped"]
     assert h["base_capacity_bound"]
     assert any("venue limit" in w for w in r["warnings"])
     # more budget cannot push attendance past the venue
     big = run_plan({"budget_inr": 1_500_000})
-    assert big["headline"]["stretch"] == big["headline"]["venue_limit"] == 7573
-    assert big["headline"]["stretch_uncapped"] > 7573
+    assert big["headline"]["stretch"] == big["headline"]["venue_limit"] == 7682
+    assert big["headline"]["stretch_uncapped"] > 7682
 
 
 def test_band_contains_base_and_idea_toggles():
@@ -122,3 +122,15 @@ def test_plan_api():
     assert r.status_code == 200 and r.json()["headline"]["base"] < 4378
     assert c.post("/api/plan/run", json={"params": {"nope": 1}}).status_code == 400
     assert c.post("/api/plan/run", json={}).json()["headline"]["base"] == 4378
+
+
+def test_day_visits_per_unique_counts_external_attendees_only():
+    """Venue limit divides day-visits by unique EXTERNAL attendees, so the per-day counts must exclude the
+    40 internal/staff/test admissions (day 1: 1,430 external, not 1,470)."""
+    import json
+    from pathlib import Path
+    b = json.loads((Path(__file__).resolve().parents[1] / "strategy" / "out" / "benchmarks.json").read_text(encoding="utf-8"))
+    days = b["checkin_ops"]["unique_visitors_by_day"]
+    assert days == {"2025-04-12": 1430, "2025-04-13": 1345}
+    m = json.loads((Path(__file__).resolve().parents[1] / "strategy" / "out" / "model.json").read_text(encoding="utf-8"))
+    assert m["assumptions"]["day_visits_per_unique"] == round(sum(days.values()) / b["totals"]["verified_external_visitors"], 4)

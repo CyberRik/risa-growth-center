@@ -295,7 +295,8 @@ def main():
     ck["hour"] = ck.occurred_at.dt.floor("h")
     adm = ck[(ck.result == "admitted") & (ck.verification == "verified")]
     peak_hour = adm.groupby("hour").event_id.count()
-    day_split = adm.groupby(adm.occurred_at.dt.date).person_id.nunique()
+    # unique EXTERNAL attendees per day (the 40 internal/staff/test admissions on day 1 are not attendees)
+    day_split = vis.groupby(vis.occurred_at.dt.date).person_id.nunique()
     multi = vis.groupby("person_id").event_id.count()
     ops = {"admission_records_verified": int(len(adm)), "peak_admissions_per_hour": int(peak_hour.max()),
            "peak_hour": str(peak_hour.idxmax()),

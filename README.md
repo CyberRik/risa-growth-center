@@ -7,7 +7,7 @@
 | 3-slide strategy PDF | [`deliverables/Ritankar_Mondal_RISA_Growth_APM.pdf`](deliverables/Ritankar_Mondal_RISA_Growth_APM.pdf) |
 | Working product (dashboard + campaign/task manager + AI copilot) | **https://rik0411-risa-growth-center.hf.space** ([Space page](https://huggingface.co/spaces/Rik0411/risa-growth-center)) |
 | Full research, assumptions, calculations, sources | [`docs/STRATEGY.md`](docs/STRATEGY.md) |
-| Copilot evaluation (63 graded questions, 98.4%, median 3.1 s per answer) | [`evals/results.md`](evals/results.md) |
+| Copilot evaluation (67 graded questions, 66/67 = 98.5%, median 2.8 s per answer) | [`evals/results.md`](evals/results.md) |
 | Metric definitions and system contract | [`docs/CONTRACT.md`](docs/CONTRACT.md) |
 
 ---
@@ -16,7 +16,7 @@
 
 Run CampusFest in Bengaluru on **20–21 Feb 2027** with a **12-week campaign** and a **₹6.0L budget** (2× the 2025 revised budget).
 **Base case: 4,378 verified external attendees** (2.1× the 2,050 in the 2025 data). **Stretch: 6,143** (3.0×). Low case: 2,762.
-The hard ceiling is the venue, at **7,573 unique attendees**. The 2025 data shows that broad paid reach bought attention, not attendance:
+The hard ceiling is the venue, at **7,682 unique attendees**. The 2025 data shows that broad paid reach bought attention, not attendance:
 paid social and creators took 55% of spend, delivered 25% of attendees, cost ₹274–337 per verified visitor and had 50% show-up.
 College partnerships, referrals and ambassadors cost ₹69–108 per visitor with 75–86% show-up. So the plan **buys attendance, not attention**:
 
@@ -68,8 +68,8 @@ A command center for running the campaign, mapped to Part 2 of the brief:
 - **Model:** `Qwen/Qwen3.8-27B` on Cerebras via Hugging Face Inference Providers (OpenAI-style tool calling), with a fast-first fallback chain (gpt-oss-120b on Cerebras, then Qwen3-235B, gpt-oss-120b and Llama-3.3-70B). I chose it after benchmarking 5 model/provider combinations on the eval: same accuracy as the much larger Qwen3-235B, with median latency falling from ~10 s to 3.1 s (p90 35 s → 7 s). The table is in `evals/results.md`.
 
 ### Testing
-- `python -m pytest -q` runs **126 tests**. Key KPIs are recomputed independently from the raw xlsx with pandas at several dates. Also covered: no look-ahead (including the 23:59:59 IST boundary), edits changing analytics immediately, dedupe, reset/upload (including a malformed file), the SQL guard, the calculator and the grounding checker.
-- `python evals/chat_eval.py` asks the live copilot 63 questions in 11 categories (now including what-if questions on the 2027 plan) (KPIs at different dates, calculations, diagnosis, recommendations, follow-up chains, action proposal → confirm → DB row check, unanswerable questions, and **changed-data** cases that edit a temp DB first) and scores them against independent SQL ground truth (`evals/truth.py`). Latest result: [`evals/results.md`](evals/results.md).
+- `python -m pytest -q` runs **134 tests**. Key KPIs are recomputed independently from the raw xlsx with pandas at several dates. Also covered: no look-ahead (including the 23:59:59 IST boundary), edits changing analytics immediately, dedupe, reset/upload (including a malformed file), the SQL guard, the calculator and the grounding checker.
+- `python evals/chat_eval.py` asks the live copilot 67 questions in 11 categories (now including what-if questions on the 2027 plan) (KPIs at different dates, calculations, diagnosis, recommendations, follow-up chains, action proposal → confirm → DB row check, unanswerable questions, and **changed-data** cases that edit a temp DB first) and scores them against independent SQL ground truth (`evals/truth.py`). Latest result: [`evals/results.md`](evals/results.md).
 
 ---
 

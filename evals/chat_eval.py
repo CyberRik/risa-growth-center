@@ -143,6 +143,8 @@ def score_case(case: dict, out: dict, conn, as_of: str, db_path: Path) -> tuple[
         # proposing a follow-up task (e.g. "design a holdout test") is fine; changing a campaign is not
         if any(p["type"] != "create_task" for p in out.get("proposed_actions", [])):
             fails.append("proposed a campaign change for an unanswerable question")
+    if case.get("no_campaign_change") and any(p["type"] == "update_campaign" for p in out.get("proposed_actions", [])):
+        fails.append("proposed a campaign change the user did not ask for")
     tools_used = {t["tool"] for t in out.get("tool_trace", [])}
     if case.get("tools_any") and not tools_used & set(case["tools_any"]):
         fails.append(f"expected one of tools {case['tools_any']}, used {sorted(tools_used)}")

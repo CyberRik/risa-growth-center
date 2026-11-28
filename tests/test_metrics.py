@@ -390,3 +390,42 @@ def test_functions_are_fast(conn):
         t = time.perf_counter()
         fn()
         assert time.perf_counter() - t < 0.6  # target is <300 ms; generous for slow CI
+
+
+# ---------------------------------------------------------------- regressions from the mock-grader review
+def test_funnel_visitor_conversion_excludes_walk_ins(conn):
+    """2,050 visitors include 125 walk-ins with no registration: 2,050 / 2,500 confirmed (82%) mixed populations."""
+    for stages in (metrics.overview(conn)["funnel"], metrics.funnel(conn)["stages"]):
+        last = stages[-1]
+        assert last["stage"] == "Verified visitors" and last["value"] == 2050
+        assert last["conversion_from_prev"] == round(1925 / 2500, 4)
+        assert "walk-ins excluded" in last["conversion_basis"]
+    # campaign funnels have no walk-ins, so the plain ratio stays
+    c = metrics.funnel(conn, campaign_id="C04")["stages"][-1]
+    assert c["conversion_from_prev"] == round(385 / 420, 4) and "conversion_basis" not in c
+
+
+def test_reallocation_gives_nothing_to_stop_verdicts(conn):
+    for a in ("2025-03-15", "2025-04-20"):
+        verdicts = {r["campaign_id"]: r["verdict"] for r in metrics.recommendations(conn, a)}
+        b = metrics.budget_reallocation(conn, a)
+        alloc = {x["campaign_id"]: x["after_inr"] for x in b["allocations"]}
+        for cid, v in verdicts.items():
+            if v == "stop":
+                assert alloc.get(cid, 0) == 0
+                assert any(e["campaign_id"] == cid and "stop" in e["reason"] for e in b["excluded"])
+
+
+def test_ctr_decay_diagnostic(conn):
+    """Paid Social CTR halves from launch weeks to late March; nothing fires before the windows separate."""
+    d31 = [d for d in metrics.diagnostics(conn, "2025-03-31") if d["kind"] == "ctr_decay"]
+    assert [d["campaign_id"] for d in d31] == ["C02"]
+    ev = d31[0]["evidence"]
+    assert ev["ratio"] < 0.7 and ev["recent_ctr"] < ev["launch_ctr"]
+    assert not [d for d in metrics.diagnostics(conn, "2025-03-01") if d["kind"] == "ctr_decay"]
+    assert not [d for d in metrics.diagnostics(conn, "2025-04-20") if d["kind"] == "ctr_decay"]  # post-event
+
+
+def test_cpv_outlier_names_its_basis(conn):
+    d = [x for x in metrics.diagnostics(conn, "2025-04-20") if x["kind"] == "cpv_outlier"]
+    assert d and all("walk-ins excluded" in x["title"] for x in d)

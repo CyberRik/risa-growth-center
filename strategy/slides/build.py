@@ -177,7 +177,7 @@ def ruler_html():
 
 slide1 = f"""
 <section class="slide s1">
-  <header class="top"><div><b>Ritankar Mondal</b>, IIT Madras</div><div>RISA Labs Growth APM, Challenge A: attendee growth</div><div class="pg">1 / 3</div></header>
+  <header class="top"><div><b>Ritankar Mondal</b>, IIT Madras &middot; RISA Growth APM, Challenge A: attendee growth</div><div class="links">Live product <a href="https://rik0411-risa-growth-center.hf.space">rik0411-risa-growth-center.hf.space</a> &middot; Code + README <a href="https://github.com/CyberRik/risa-growth-center">github.com/CyberRik/risa-growth-center</a></div><div class="pg">1 / 3</div></header>
   <div class="q">How high can you aim?</div>
   <h1>CampusFest Bengaluru, 20 and 21 Feb 2027: we aim for {n(BA['verified_visitors'])} verified attendees on ₹6L and stretch to {n(ST['verified_visitors'])}, 3× last year. Above {n(CAP['unique_visitor_cap'])} the venue, not demand, is the limit.</h1>
   <div class="g1">
@@ -285,7 +285,7 @@ budget_html = '<table class="t bud"><tbody>' + "".join(
 
 slide2 = f"""
 <section class="slide s2">
-  <header class="top"><div><b>Ritankar Mondal</b>, IIT Madras</div><div>Bengaluru, Challenge A</div><div class="pg">2 / 3</div></header>
+  <header class="top"><div><b>Ritankar Mondal</b>, IIT Madras</div><div class="links">Live product <a href="https://rik0411-risa-growth-center.hf.space">rik0411-risa-growth-center.hf.space</a> &middot; Code + README <a href="https://github.com/CyberRik/risa-growth-center">github.com/CyberRik/risa-growth-center</a></div><div class="pg">2 / 3</div></header>
   <div class="q">Where will you place your bets?</div>
   <h1>Buy attendance, not attention: three of five bets turn groups that already show up into {n(PR['I1']['incremental_visitors'] + PR['I2']['incremental_visitors'] + PR['I3']['incremental_visitors'])} extra attendees, and broad paid reach gets cut to a retargeting floor.</h1>
   <div class="frame">
@@ -371,7 +371,7 @@ pace_strip = "".join(
 
 slide3 = f"""
 <section class="slide s3">
-  <header class="top"><div><b>Ritankar Mondal</b>, IIT Madras</div><div>Bengaluru, Challenge A</div><div class="pg">3 / 3</div></header>
+  <header class="top"><div><b>Ritankar Mondal</b>, IIT Madras</div><div class="links">Live product <a href="https://rik0411-risa-growth-center.hf.space">rik0411-risa-growth-center.hf.space</a> &middot; Code + README <a href="https://github.com/CyberRik/risa-growth-center">github.com/CyberRik/risa-growth-center</a></div><div class="pg">3 / 3</div></header>
   <div class="q">How will you know what's working?</div>
   <h1>Attendance is only measured on the day, so every bet is judged earlier on a dated leading indicator, with the scale, change and stop lines written down before launch.</h1>
   {gates_html()}

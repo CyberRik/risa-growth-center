@@ -182,3 +182,5 @@ b { font-weight: 700; }
 .bud td { padding: 1.4px 4px; }
 .s2 h1 { margin-bottom: 7px; }
 .s2 .legend { margin: 3px 0 6px; }
+
+.top .links a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px}
